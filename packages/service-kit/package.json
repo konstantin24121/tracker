@@ -1,0 +1,25 @@
+{
+  "name": "@tacker/service-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@tacker/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tacker/shared": "*",
+    "fastify": "^5.12.10",
+    "jose": "^6.3.1",
+    "mongodb": "^7.10.1",
+    "pino-pretty": "^13.2.0",
+    "zod": "^4.6.7"
+  }
+}

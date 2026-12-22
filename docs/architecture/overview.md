@@ -1,0 +1,70 @@
+# Архитектура: обзор
+
+## Сервисы
+
+| Сервис              | Статус        | Ответственность                                                                                        | Данные (MongoDB)                   |
+| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `apps/app`          | ✅ этап 0     | SPA: вход, флоу, задачи, чат с агентом                                                                 | —                                  |
+| `apps/gateway`      | ✅ этап 0     | Единая точка входа `/api/*`: проверка access-токена, маршрутизация, проставление идентичности          | —                                  |
+| `apps/auth-service` | ✅ этап 0     | Google OAuth, пользователи, сессии, выпуск токенов                                                     | `users`, `sessions`                |
+| `connectors`        | план (этап 1) | Подключения к источникам, хранение кредов (шифрование), клиенты Jira/GitLab/Slack, нормализация данных | `connections`, `credentials`       |
+| `flows`             | план (этап 2) | CRUD флоу/этапов/требований, задачи (`WorkItem`), история синхронизаций                                | `flows`, `work_items`, `sync_runs` |
+| `scheduler`         | план (этап 2) | Периодический запуск синхронизаций, очередь заданий                                                    | `jobs`                             |
+| `runner`            | план (этап 3) | Изолированное исполнение скриптов флоу                                                                 | —                                  |
+| `agent`             | план (этап 3) | Диалог с LLM, генерация и валидация `FlowScript`, пробные прогоны                                      | `conversations`, `flow_scripts`    |
+
+## Схема
+
+```mermaid
+flowchart LR
+  Browser[Браузер / apps/app] -->|/api/*| GW[gateway]
+  GW -->|/auth/*| AUTH[auth-service]
+  GW -.->|/connections/*| CONN[connectors]
+  GW -.->|/flows/*| FLOWS[flows]
+  GW -.->|/agent/*| AGENT[agent]
+  SCHED[scheduler] -.-> FLOWS
+  FLOWS -.->|run script| RUNNER[runner]
+  RUNNER -.->|fetch data via| CONN
+  AGENT -.->|validate / dry-run| RUNNER
+  CONN -.-> JIRA[(Jira API)]
+  CONN -.-> GITLAB[(GitLab API)]
+  CONN -.-> SLACK[(Slack API)]
+  AUTH --> MONGO[(MongoDB)]
+  FLOWS -.-> MONGO
+  CONN -.-> MONGO
+```
+
+Сплошные линии — реализовано, пунктир — план.
+
+## Ключевые правила
+
+1. **Только gateway торчит наружу.** Внутренние сервисы слушают внутреннюю сеть и доверяют заголовкам `x-tacker-user-id` / `x-tacker-session-id`, которые проставляет gateway (и вырезает из клиентских запросов). См. [auth.md](auth.md).
+2. **Каждый сервис владеет своими коллекциями.** Чужие коллекции не читаются напрямую — только через API сервиса-владельца. Сейчас все сервисы в одной БД `tacker` для простоты dev; в проде можно разнести по БД без изменения кода (имя БД — из `MONGO_URL`).
+3. **Контракты — в `packages/shared`.** Любой HTTP-ответ, который видит фронтенд, описан zod-схемой в shared. Фронтенд валидирует ответы этими же схемами.
+4. **Креды источников не покидают `connectors`.** Скрипты флоу получают данные через API коннекторов, а не токены.
+5. **Межсервисное общение — HTTP (JSON)** на старте. Очереди (для синхронизаций) — когда появится `scheduler`; кандидат — коллекция-очередь в Mongo или BullMQ/Redis (см. open-questions).
+
+## Поток синхронизации (целевой)
+
+```mermaid
+sequenceDiagram
+  participant S as scheduler
+  participant F as flows
+  participant R as runner
+  participant C as connectors
+  S->>F: flow due (flowId)
+  F->>R: run(FlowScript@active, flow config)
+  R->>C: fetch(connectionId, query) ×N
+  C-->>R: нормализованные данные
+  R-->>F: WorkItems + stage + RequirementState[]
+  F->>F: upsert work_items, записать SyncRun
+```
+
+## Технологии
+
+- **Node.js ≥ 22, TypeScript (strict), ESM.**
+- **Fastify 5** — HTTP во всех сервисах; `@fastify/http-proxy` в gateway.
+- **MongoDB** — нативный драйвер `mongodb` (без ODM); схемы документов — TS-интерфейсы в репозиториях сервиса.
+- **zod 4** — валидация env, входов и контрактов.
+- **jose** — JWT (access-токены, проверка Google id_token).
+- **React 19 + Vite + react-router + TanStack Query + react-i18next** — фронтенд.

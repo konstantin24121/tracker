@@ -1,0 +1,16 @@
+.divider {
+  border: none;
+  background: var(--color-border);
+  margin: var(--space-0);
+}
+
+.horizontal {
+  width: var(--size-full);
+  height: var(--size-border);
+}
+
+.vertical {
+  width: var(--size-border);
+  height: var(--size-full);
+  align-self: stretch;
+}

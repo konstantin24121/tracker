@@ -1,0 +1,13 @@
+.center {
+  min-height: var(--size-viewport);
+  display: grid;
+  place-items: center;
+  padding: var(--space-9);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+}

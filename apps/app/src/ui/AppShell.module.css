@@ -1,0 +1,24 @@
+.shell {
+  display: flex;
+  flex-direction: var(--layout-direction);
+  min-height: var(--size-viewport);
+  height: var(--layout-shell-height);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: var(--flex-1);
+  min-height: var(--space-0);
+  overflow: auto;
+}

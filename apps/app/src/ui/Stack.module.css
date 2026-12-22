@@ -1,0 +1,55 @@
+.stack {
+  display: flex;
+}
+
+.column {
+  flex-direction: column;
+}
+
+.row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.gap2 {
+  gap: var(--space-2);
+}
+
+.gap4 {
+  gap: var(--space-4);
+}
+
+.gap5 {
+  gap: var(--space-5);
+}
+
+.gap6 {
+  gap: var(--space-6);
+}
+
+.gap7 {
+  gap: var(--space-7);
+}
+
+.gap9 {
+  gap: var(--space-9);
+}
+
+.grow {
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+}
+
+.center {
+  align-items: center;
+  justify-content: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.stretch {
+  align-items: stretch;
+}

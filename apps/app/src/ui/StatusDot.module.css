@@ -1,0 +1,27 @@
+.dot {
+  display: inline-block;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-full);
+  flex: var(--flex-none);
+}
+
+.neutral {
+  background: var(--color-text-faint);
+}
+
+.success {
+  background: var(--color-success);
+}
+
+.warning {
+  background: var(--color-warning);
+}
+
+.danger {
+  background: var(--color-danger);
+}
+
+.accent {
+  background: var(--color-accent);
+}

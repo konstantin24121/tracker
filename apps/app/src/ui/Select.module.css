@@ -1,0 +1,9 @@
+.select {
+  width: var(--size-full);
+  min-height: var(--size-control-md);
+  padding: var(--space-0) var(--space-6);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-input);
+  color: var(--color-text);
+}

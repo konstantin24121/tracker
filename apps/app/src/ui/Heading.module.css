@@ -1,0 +1,19 @@
+.heading {
+  margin: var(--space-0);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.sm {
+  font-size: var(--font-size-lg);
+}
+
+.md {
+  font-size: var(--font-size-xl);
+}
+
+.lg {
+  font-size: var(--font-size-2xl);
+}
