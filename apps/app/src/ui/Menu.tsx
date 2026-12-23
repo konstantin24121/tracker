@@ -32,7 +32,9 @@ export function Menu({
 
   return (
     <div className={styles.wrap} ref={ref}>
-      <div onClick={() => setOpen((value) => !value)}>{trigger}</div>
+      <div className={styles.trigger} onClick={() => setOpen((value) => !value)}>
+        {trigger}
+      </div>
       {open ? (
         <div
           className={cx(styles.menu, styles[placement])}
@@ -68,4 +70,12 @@ export function MenuItem({
       {children}
     </button>
   );
+}
+
+export function MenuLabel({ children }: { children: ReactNode }) {
+  return <div className={styles.label}>{children}</div>;
+}
+
+export function MenuSeparator() {
+  return <div className={styles.separator} role="separator" />;
 }

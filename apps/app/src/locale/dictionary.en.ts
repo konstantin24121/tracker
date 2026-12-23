@@ -6,6 +6,9 @@ export const dictionaryEn = {
   'common.search': 'Search',
   'common.none': 'none',
   'common.signOut': 'Sign out',
+  'common.logOut': 'Log out',
+  'common.profile': 'Profile',
+  'common.settings': 'Settings',
 
   'source.jira': 'Jira',
   'source.gitlab': 'GitLab',
@@ -53,6 +56,39 @@ export const dictionaryEn = {
     'Jira, GitLab, and Slack are connected separately. Tokens will not be sent to the frontend.',
   'home.composerPlaceholder': 'Describe your process or ask about tasks',
   'home.composerHint': 'Enter to send, Shift+Enter for a new line',
+
+  'settings.title': 'Settings',
+  'settings.close': 'Close settings',
+  'settings.edit': 'Edit',
+  'settings.localOnly': 'Local only',
+  'settings.section.account': 'Account',
+  'settings.section.appearance': 'Appearance',
+  'settings.section.notifications': 'Notifications',
+  'settings.section.connections': 'Connections',
+  'settings.section.privacy': 'Privacy',
+  'settings.account.name': 'Name',
+  'settings.account.email': 'Email',
+  'settings.account.instructions': 'Personal instructions',
+  'settings.account.instructionsHint':
+    'Notes the agent will use when it helps with your flows. This is a placeholder.',
+  'settings.account.autoMemory': 'Auto memory',
+  'settings.account.autoMemoryHint':
+    'Tacker can remember how you like stages and requirements to be checked.',
+  'settings.appearance.theme': 'Theme',
+  'settings.appearance.themeHint': 'The interface currently uses the dark theme.',
+  'settings.appearance.themeDark': 'Dark',
+  'settings.appearance.compactSidebar': 'Compact sidebar',
+  'settings.appearance.compactSidebarHint': 'Reduce spacing in the left sidebar.',
+  'settings.notifications.emailDigest': 'Email digest',
+  'settings.notifications.emailDigestHint': 'A summary of flow activity sent to your inbox.',
+  'settings.notifications.desktopAlerts': 'Desktop alerts',
+  'settings.notifications.desktopAlertsHint': 'Show a notification when a requirement changes.',
+  'settings.connections.connect': 'Connect',
+  'settings.privacy.shareUsage': 'Share usage data',
+  'settings.privacy.shareUsageHint': 'Help improve Tacker with anonymous product usage.',
+  'settings.privacy.credentials': 'Source credentials',
+  'settings.privacy.credentialsHint':
+    'Tokens stay on the server and are never sent to the frontend.',
 } as const;
 
 export type DictionaryKey = keyof typeof dictionaryEn;

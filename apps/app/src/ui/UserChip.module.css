@@ -3,6 +3,8 @@
   align-items: center;
   gap: var(--space-4);
   width: var(--size-full);
+  flex: var(--flex-1);
+  min-width: var(--space-0);
   min-height: var(--size-control-lg);
   padding: var(--space-3) var(--space-4);
   border: none;

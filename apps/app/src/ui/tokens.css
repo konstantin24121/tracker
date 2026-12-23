@@ -92,6 +92,9 @@
   --size-border: 1px;
   --size-focus-ring: 2px;
   --size-menu-min: 180px;
+  --size-dialog-width: 880px;
+  --size-dialog-height: 640px;
+  --size-dialog-nav: 220px;
   --size-full: 100%;
   --size-viewport: 100dvh;
   --size-half: 50%;

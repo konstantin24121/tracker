@@ -24,6 +24,9 @@ export type IconName =
   | 'board'
   | 'user'
   | 'spark'
+  | 'bell'
+  | 'shield'
+  | 'sliders'
   | 'google'
   | 'apple'
   | 'download';
@@ -155,6 +158,29 @@ const paths: Record<Exclude<IconName, 'google'>, ReactNode> = {
   ),
   spark: (
     <path d="M8 2.6 8.9 6.4 12.8 7.3 8.9 8.2 8 12 7.1 8.2 3.2 7.3 7.1 6.4 8 2.6Z" {...stroke} />
+  ),
+  bell: (
+    <>
+      <path
+        d="M4.2 10.4h7.6c-.7-.8-1.1-1.8-1.1-3.1V6.4A2.7 2.7 0 0 0 8 3.7a2.7 2.7 0 0 0-2.7 2.7v.9c0 1.3-.4 2.3-1.1 3.1Z"
+        {...stroke}
+      />
+      <path d="M6.6 12.2a1.4 1.4 0 0 0 2.8 0" {...stroke} />
+    </>
+  ),
+  shield: (
+    <path
+      d="M8 2.8 12.6 4.6v3.3c0 2.6-1.8 4.5-4.6 5.3-2.8-.8-4.6-2.7-4.6-5.3V4.6L8 2.8Z"
+      {...stroke}
+    />
+  ),
+  sliders: (
+    <>
+      <path d="M3 5.2h10" {...stroke} />
+      <path d="M3 10.8h10" {...stroke} />
+      <circle cx="6.2" cy="5.2" r="1.3" {...stroke} />
+      <circle cx="9.8" cy="10.8" r="1.3" {...stroke} />
+    </>
   ),
   apple: (
     <path

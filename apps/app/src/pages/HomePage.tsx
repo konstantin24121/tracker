@@ -10,7 +10,6 @@ import {
   AppShell,
   Badge,
   Brand,
-  Button,
   Composer,
   EmptyState,
   Icon,
@@ -19,13 +18,14 @@ import {
   ListItem,
   Menu,
   MenuItem,
+  MenuLabel,
+  MenuSeparator,
   Message,
   MessageThread,
   NavItem,
   Panel,
   SearchField,
   Sidebar,
-  SidebarHint,
   SidebarSection,
   Stack,
   StatusDot,
@@ -33,6 +33,7 @@ import {
   TopBar,
   UserChip,
 } from '../ui';
+import { SettingsDialog, type SettingsSection } from './SettingsDialog';
 
 type Section = 'flows' | 'tasks' | 'connections';
 
@@ -48,14 +49,24 @@ const sourceKeys = [
   { id: 'slack', titleKey: 'source.slack' },
 ] as const;
 
+/** Боковая панель подключений пока скрыта; `Panel` и слот `AppShell.panel` сохранены. */
+const connectionsPanelEnabled = false;
+
 export function HomePage() {
   const { t } = useTranslation();
   const { data: user } = useMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [section, setSection] = useState<Section>('flows');
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(connectionsPanelEnabled);
   const [drafts, setDrafts] = useState<string[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
+
+  const openSettings = (section: SettingsSection) => {
+    setSettingsSection(section);
+    setSettingsOpen(true);
+  };
 
   const onLogout = async () => {
     await logout();
@@ -74,21 +85,27 @@ export function HomePage() {
               placement="up"
               trigger={<UserChip name={user.name} email={user.email} avatarUrl={user.avatarUrl} />}
             >
+              <MenuLabel>{user.email}</MenuLabel>
+              <MenuItem
+                icon={<Icon name="settings" size="sm" />}
+                onClick={() => openSettings('account')}
+              >
+                {t('common.settings')}
+              </MenuItem>
+              <MenuItem
+                icon={<Icon name="user" size="sm" />}
+                onClick={() => openSettings('account')}
+              >
+                {t('common.profile')}
+              </MenuItem>
+              <MenuSeparator />
               <MenuItem icon={<Icon name="logout" size="sm" />} onClick={onLogout}>
-                {t('common.signOut')}
+                {t('common.logOut')}
               </MenuItem>
             </Menu>
           }
         >
           <Brand />
-          <Button
-            variant="secondary"
-            fullWidth
-            icon={<Icon name="plus" size="sm" />}
-            onClick={() => setSection('flows')}
-          >
-            {t('home.newFlow')}
-          </Button>
           <SearchField placeholder={t('common.search')} />
           <SidebarSection>
             <NavItem icon="spark" active={section === 'flows'} onClick={() => setSection('flows')}>
@@ -105,17 +122,10 @@ export function HomePage() {
               {t('home.section.connections')}
             </NavItem>
           </SidebarSection>
-          <SidebarSection title={t('home.recent')}>
-            <SidebarHint>
-              <Text tone="faint" size="sm">
-                {t('home.noFlowsYet')}
-              </Text>
-            </SidebarHint>
-          </SidebarSection>
         </Sidebar>
       }
       panel={
-        panelOpen ? (
+        connectionsPanelEnabled && panelOpen ? (
           <Panel
             title={t('home.section.connections')}
             actions={
@@ -145,11 +155,11 @@ export function HomePage() {
       <TopBar
         title={t(sectionTitleKey[section])}
         actions={
-          panelOpen ? null : (
+          connectionsPanelEnabled && !panelOpen ? (
             <IconButton label={t('home.showPanel')} onClick={() => setPanelOpen(true)}>
               <Icon name="panel" />
             </IconButton>
-          )
+          ) : null
         }
       />
       <AppContent>
@@ -192,6 +202,12 @@ export function HomePage() {
         placeholder={t('home.composerPlaceholder')}
         hint={t('home.composerHint')}
         onSubmit={(value) => setDrafts((current) => [...current, value])}
+      />
+      <SettingsDialog
+        open={settingsOpen}
+        user={user}
+        initialSection={settingsSection}
+        onClose={() => setSettingsOpen(false)}
       />
     </AppShell>
   );
