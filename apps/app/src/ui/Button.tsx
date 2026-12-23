@@ -3,10 +3,11 @@ import { cx } from './cx';
 import styles from './Button.module.css';
 
 type ButtonOwnProps = {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger' | 'contrast';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   icon?: ReactNode;
   fullWidth?: boolean;
+  pill?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -27,6 +28,7 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
     size = 'md',
     icon,
     fullWidth,
+    pill,
     className,
     children,
     ...rest
@@ -36,6 +38,7 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
     styles[variant],
     styles[size],
     fullWidth && styles.fullWidth,
+    pill && styles.pill,
     className,
   );
 

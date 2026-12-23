@@ -39,6 +39,13 @@
   font-size: var(--font-size-lg);
 }
 
+.xl {
+  min-height: var(--size-control-xl);
+  padding: var(--space-0) var(--space-7);
+  font-size: var(--font-size-lg);
+  border-radius: var(--radius-lg);
+}
+
 .primary {
   background: var(--color-accent);
   color: var(--color-text-inverse);
@@ -55,6 +62,16 @@
 }
 
 .secondary:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.soft {
+  background: var(--color-surface-input);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+}
+
+.soft:hover:not(:disabled) {
   background: var(--color-surface-hover);
 }
 
@@ -77,6 +94,20 @@
   color: var(--color-text-inverse);
 }
 
+.contrast {
+  background: var(--color-text);
+  color: var(--color-text-inverse);
+  font-weight: var(--font-weight-medium);
+}
+
+.contrast:hover:not(:disabled) {
+  background: var(--color-ink);
+}
+
 .fullWidth {
   width: var(--size-full);
+}
+
+.pill {
+  border-radius: var(--radius-pill);
 }

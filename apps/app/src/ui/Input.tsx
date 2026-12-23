@@ -3,8 +3,14 @@ import { cx } from './cx';
 import { Icon } from './Icon';
 import styles from './Input.module.css';
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cx(styles.control, className)} {...rest} />;
+export function Input({
+  className,
+  size = 'md',
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> & {
+  size?: 'md' | 'xl';
+}) {
+  return <input className={cx(styles.control, size === 'xl' && styles.xl, className)} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

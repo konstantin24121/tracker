@@ -1,13 +1,15 @@
 .card {
   width: var(--size-full);
-  max-width: var(--size-login-max);
   display: flex;
   flex-direction: column;
-  gap: var(--space-7);
+  gap: var(--space-6);
+  padding: var(--space-10);
+  background: var(--color-surface);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-login);
 }
 
-.copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.note {
+  text-align: center;
 }

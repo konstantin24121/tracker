@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@rive-app/react-canvas": "^4.41.0",
     "@tacker/shared": "*",
     "@tanstack/react-query": "^5.108.9",
     "i18next": "^27.2.16",

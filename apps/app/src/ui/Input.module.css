@@ -23,6 +23,14 @@
 
 .control:disabled {
   opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.xl {
+  min-height: var(--size-control-xl);
+  padding: var(--space-0) var(--space-7);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-lg);
 }
 
 .textarea {

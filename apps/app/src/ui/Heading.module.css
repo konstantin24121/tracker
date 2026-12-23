@@ -17,3 +17,25 @@
 .lg {
   font-size: var(--font-size-2xl);
 }
+
+.display {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.serif {
+  font-family: var(--font-serif);
+}
+
+.regular {
+  font-weight: var(--font-weight-regular);
+}
+
+.medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.semibold {
+  font-weight: var(--font-weight-semibold);
+}

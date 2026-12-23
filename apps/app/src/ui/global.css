@@ -21,6 +21,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+body:has([data-theme='login']) {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
 button,
 input,
 textarea,

@@ -14,3 +14,21 @@
   height: var(--size-full);
   align-self: stretch;
 }
+
+.labeled {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: var(--size-full);
+}
+
+.labeled .horizontal {
+  flex: var(--flex-1);
+}
+
+.label {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--letter-spacing-tight);
+}

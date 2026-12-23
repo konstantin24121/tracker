@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { Card } from './Card';
 import styles from './LoginCard.module.css';
 
-export function LoginCard({ children }: { children: ReactNode }) {
+export function LoginCard({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
-    <Card className={styles.card}>
-      <div className={styles.copy}>{children}</div>
-    </Card>
+    <div className={styles.card}>
+      {children}
+      {note ? <div className={styles.note}>{note}</div> : null}
+    </div>
   );
 }

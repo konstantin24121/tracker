@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiRoutes, AuthErrorCode } from '@tacker/shared';
 import { useMe } from '../auth/useMe';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
-import { Alert, Brand, Button, Center, Heading, Icon, LoginCard, Text } from '../ui';
+import { Alert, Button, Divider, Icon, Input, LoginCard, LoginLayout, Text } from '../ui';
 
 const errorKeys: Record<AuthErrorCode, DictionaryKey> = {
   oauth_denied: 'login.error.oauth_denied',
@@ -27,18 +27,41 @@ export function LoginPage() {
   const startUrl = `${ApiRoutes.auth.googleStart}?${new URLSearchParams({ returnTo })}`;
 
   return (
-    <Center>
-      <LoginCard>
-        <Brand />
-        <Heading as="h1" size="lg">
-          {t('login.title')}
-        </Heading>
-        <Text tone="muted">{t('login.subtitle')}</Text>
-        {errorCode.success ? <Alert tone="danger">{t(errorKeys[errorCode.data])}</Alert> : null}
-        <Button href={startUrl} variant="primary" size="lg" fullWidth icon={<Icon name="google" />}>
+    <LoginLayout
+      title={t('login.title')}
+      subtitle={t('login.subtitle')}
+      footer={
+        <Button variant="soft" size="lg" pill disabled icon={<Icon name="download" />}>
+          {t('login.downloadDesktop')}
+        </Button>
+      }
+    >
+      {errorCode.success ? <Alert tone="danger">{t(errorKeys[errorCode.data])}</Alert> : null}
+      <LoginCard
+        note={
+          <Text size="sm" tone="faint">
+            {t('login.privacy')}
+          </Text>
+        }
+      >
+        <Button href={startUrl} variant="soft" size="xl" fullWidth icon={<Icon name="google" />}>
           {t('login.google')}
         </Button>
+        <Button variant="soft" size="xl" fullWidth disabled icon={<Icon name="apple" />}>
+          {t('login.apple')}
+        </Button>
+        <Divider label={t('login.or')} />
+        <Input
+          type="email"
+          size="xl"
+          disabled
+          placeholder={t('login.emailPlaceholder')}
+          autoComplete="email"
+        />
+        <Button variant="contrast" size="xl" fullWidth disabled>
+          {t('login.email')}
+        </Button>
       </LoginCard>
-    </Center>
+    </LoginLayout>
   );
 }

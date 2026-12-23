@@ -1,0 +1,5 @@
+.root {
+  display: block;
+  width: var(--size-full);
+  height: var(--size-full);
+}

@@ -32,3 +32,5 @@ export { Composer } from './Composer';
 export { Message, MessageThread } from './Message';
 export { UserChip } from './UserChip';
 export { LoginCard } from './LoginCard';
+export { LoginLayout } from './LoginLayout';
+export { LoginFlowAnimation } from './LoginFlowAnimation';

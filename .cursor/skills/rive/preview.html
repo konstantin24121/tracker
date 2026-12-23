@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  Frame preview for hand-built .riv files. Serve a folder holding this file, rive.js, rive.wasm and the .riv:
+    ?riv=<name>.riv&w=160&h=114&times=1.6,2.4,9.6
+  `w`/`h` are the artboard size (only the ratio matters); `times` are seconds to scrub the animation to
+  (`anim`, "idle" by default; `anim=intro` for an intro); `replay=2500` restarts the state machine in the live
+  player every 2.5 s (one-shot and intro + loop files).
+-->
+<html>
+  <body style="margin: 0; padding: 16px; background: #fff; font: 12px sans-serif; color: #666">
+    <div id="live" style="margin-bottom: 16px"></div>
+    <div id="frames" style="display: flex; gap: 12px; flex-wrap: wrap"></div>
+    <script src="rive.js"></script>
+    <script>
+      rive.RuntimeLoader.setWasmUrl('rive.wasm');
+      const params = new URLSearchParams(location.search);
+      const background = params.get('bg');
+      if (background) document.body.style.background = `#${background}`;
+      const riv = params.get('riv');
+      const ratio = Number(params.get('h') || 114) / Number(params.get('w') || 160);
+      const animation = params.get('anim') || 'idle';
+      const make = (parent, width, time) => {
+        const height = width * ratio;
+        const box = document.createElement('div');
+        const canvas = document.createElement('canvas');
+        canvas.width = width * 2;
+        canvas.height = height * 2;
+        canvas.style.cssText = `width:${width}px;height:${height}px;outline:1px dashed #f08;display:block`;
+        box.appendChild(canvas);
+        const label = document.createElement('div');
+        label.textContent = time === undefined ? 'live' : time.toFixed(2) + 's';
+        box.appendChild(label);
+        parent.appendChild(box);
+        const options = {
+          src: `${riv}?t=${Date.now()}`,
+          canvas,
+          onLoad: () => {
+            player.resizeDrawingSurfaceToCanvas();
+            const inputName = params.get('set');
+            if (inputName && time === undefined) {
+              // Let entry land on the resting state, then flip the input so the transition plays.
+              setTimeout(() => {
+                const input = player
+                  .stateMachineInputs('State Machine 1')
+                  ?.find((item) => item.name === inputName);
+                if (input) input.value = true;
+              }, 80);
+            }
+            if (time !== undefined) {
+              player.scrub(animation, time);
+            }
+          },
+        };
+        const player = new rive.Rive(
+          time === undefined
+            ? { ...options, autoplay: true, stateMachines: 'State Machine 1' }
+            : { ...options, autoplay: false, animations: animation },
+        );
+        return player;
+      };
+      // One-shot animations: `replay=<ms>` restarts the live player on an interval.
+      const replay = Number(params.get('replay'));
+      if (replay) {
+        const live = make(document.getElementById('live'), 320);
+        setInterval(() => {
+          live.reset({ stateMachines: 'State Machine 1', autoplay: true });
+          const inputName = params.get('set');
+          if (!inputName) return;
+          setTimeout(() => {
+            const input = live.stateMachineInputs('State Machine 1')?.find((item) => item.name === inputName);
+            if (input) input.value = true;
+          }, 80);
+        }, replay);
+      } else {
+        make(document.getElementById('live'), 320);
+      }
+      (params.get('times') || '0.5,1.5,3,5,7,9')
+        .split(',')
+        .map(Number)
+        .forEach(time => make(document.getElementById('frames'), 200, time));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Tacker">
+  <rect width="32" height="32" rx="9.14" fill="#744245"/>
+  <g transform="translate(4 4) scale(1.5)" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 2.6 8.9 6.4 12.8 7.3 8.9 8.2 8 12 7.1 8.2 3.2 7.3 7.1 6.4 8 2.6Z"/>
+  </g>
+</svg>
