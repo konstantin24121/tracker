@@ -11,6 +11,10 @@
   width: min(var(--size-content-wide), var(--size-full));
 }
 
+.table {
+  width: min(var(--size-content-table), var(--size-full));
+}
+
 .start {
   margin-left: var(--space-0);
   margin-right: auto;

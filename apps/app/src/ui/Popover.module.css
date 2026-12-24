@@ -1,0 +1,21 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.trigger {
+  display: inline-flex;
+}
+
+.panel {
+  position: absolute;
+  top: calc(var(--size-full) + var(--space-3));
+  right: var(--space-0);
+  z-index: var(--z-dropdown);
+  width: var(--size-popover);
+  padding: var(--space-7);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-md);
+}

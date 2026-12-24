@@ -14,9 +14,11 @@ export const ApiRoutes = {
     permissions: (id: string) => `/api/connections/${id}/permissions`,
     jiraOAuthStart: '/api/connections/jira/oauth/start',
     jiraOAuthCallback: '/api/connections/jira/oauth/callback',
+    jiraToken: '/api/connections/jira/token',
     jiraMyself: (id: string) => `/api/connections/${id}/jira/myself`,
     jiraProjects: (id: string) => `/api/connections/${id}/jira/projects`,
     jiraIssue: (id: string, issueKey: string) => `/api/connections/${id}/jira/issues/${issueKey}`,
+    jiraIssues: (id: string) => `/api/connections/${id}/jira/issues`,
     jiraSearch: (id: string) => `/api/connections/${id}/jira/search`,
   },
 } as const;

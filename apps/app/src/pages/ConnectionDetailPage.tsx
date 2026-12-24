@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import {
@@ -7,22 +7,32 @@ import {
   SourceKind,
   type ConnectionPermissionMode,
 } from '@tacker/shared';
+import { ApiError } from '../api/client';
 import {
+  useConnectJiraToken,
   useConnectionKind,
   useDisconnectConnection,
   useJiraMyself,
+  useJiraProjects,
+  useStoredJiraIssues,
   useUpdateConnectionPermissions,
 } from '../connections/useConnections';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
   Alert,
   AppContent,
+  Avatar,
   Badge,
   Button,
   Card,
+  Divider,
+  Fact,
+  FactList,
+  Field,
   Heading,
   Icon,
   IconButton,
+  Input,
   Page,
   Select,
   SourceIcon,
@@ -47,6 +57,7 @@ const operationTitleKey: Record<string, DictionaryKey> = {
   'jira.listProjects': 'connections.operation.jiraListProjects',
   'jira.getIssue': 'connections.operation.jiraGetIssue',
   'jira.searchIssues': 'connections.operation.jiraSearchIssues',
+  'jira.listIssues': 'connections.operation.jiraListIssues',
 };
 
 const operationHintKey: Record<string, DictionaryKey> = {
@@ -54,6 +65,7 @@ const operationHintKey: Record<string, DictionaryKey> = {
   'jira.listProjects': 'connections.operation.jiraListProjectsHint',
   'jira.getIssue': 'connections.operation.jiraGetIssueHint',
   'jira.searchIssues': 'connections.operation.jiraSearchIssuesHint',
+  'jira.listIssues': 'connections.operation.jiraListIssuesHint',
 };
 
 export function ConnectionDetailPage() {
@@ -68,8 +80,14 @@ export function ConnectionDetailPage() {
   const connected = connection?.status === 'active';
   const updatePermissions = useUpdateConnectionPermissions(connection?.id);
   const disconnect = useDisconnectConnection(connection?.id);
+  const connectToken = useConnectJiraToken();
   const myself = useJiraMyself(connection?.id, Boolean(connected && kind.data === 'jira'));
+  const projects = useJiraProjects(connection?.id, Boolean(connected && kind.data === 'jira'));
+  const storedIssues = useStoredJiraIssues(connection?.id);
   const errorCode = ConnectionErrorCode.safeParse(params.get('connectionError'));
+  const [baseUrl, setBaseUrl] = useState('');
+  const [email, setEmail] = useState('');
+  const [apiToken, setApiToken] = useState('');
 
   const connectHref = useMemo(() => {
     const returnTo = `/connections/${kind.success ? kind.data : 'jira'}`;
@@ -100,6 +118,23 @@ export function ConnectionDetailPage() {
     if (!connection) return;
     updatePermissions.mutate({ [operationId]: mode });
   };
+
+  const onConnectToken = (event: FormEvent) => {
+    event.preventDefault();
+    connectToken.mutate(
+      { baseUrl: baseUrl.trim(), email: email.trim(), apiToken: apiToken.trim() },
+      { onSuccess: () => setApiToken('') },
+    );
+  };
+
+  const tokenError =
+    connectToken.error instanceof ApiError && connectToken.error.code === 'INVALID_CREDENTIALS'
+      ? t('connections.tokenInvalid')
+      : connectToken.error instanceof ApiError && connectToken.error.code === 'VALIDATION_FAILED'
+        ? t('connections.tokenSiteInvalid')
+        : connectToken.isError
+          ? t('connections.tokenFailed')
+          : null;
 
   return (
     <>
@@ -141,60 +176,181 @@ export function ConnectionDetailPage() {
 
           {tab === 'overview' ? (
             <Stack gap={7}>
-              {!connection ? (
+              {!connection || connection.status === 'invalid_credentials' ? (
                 <Card>
                   <Stack gap={6}>
                     <Heading as="h3" size="sm">
-                      {t('connections.connectTitle', { name: t('source.jira') })}
+                      {connection
+                        ? t('connections.reconnect')
+                        : t('connections.connectTitle', { name: t('source.jira') })}
                     </Heading>
-                    <Text tone="muted">{t('connections.connectDescription')}</Text>
-                    {catalog.item && !catalog.item.oauthConfigured ? (
-                      <Alert tone="danger">{t('connections.error.oauth_not_configured')}</Alert>
+                    <Text tone="muted">{t('connections.tokenDescription')}</Text>
+                    {connection?.status === 'invalid_credentials' ? (
+                      <Alert tone="danger">{t('connections.invalidCredentials')}</Alert>
                     ) : null}
-                    <div>
-                      <Button href={connectHref} variant="primary">
-                        {t('connections.connect')}
-                      </Button>
-                    </div>
+                    {tokenError ? <Alert tone="danger">{tokenError}</Alert> : null}
+                    <form onSubmit={onConnectToken}>
+                      <Stack gap={6}>
+                        <Field
+                          label={t('connections.tokenSite')}
+                          hint={t('connections.tokenSiteHint')}
+                        >
+                          <Input
+                            type="url"
+                            name="baseUrl"
+                            autoComplete="url"
+                            placeholder="https://your-domain.atlassian.net"
+                            value={baseUrl}
+                            onChange={(event) => setBaseUrl(event.target.value)}
+                            required
+                          />
+                        </Field>
+                        <Field label={t('connections.tokenEmail')}>
+                          <Input
+                            type="email"
+                            name="email"
+                            autoComplete="username"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            required
+                          />
+                        </Field>
+                        <Field
+                          label={t('connections.tokenValue')}
+                          hint={t('connections.tokenValueHint')}
+                        >
+                          <Input
+                            type="password"
+                            name="apiToken"
+                            autoComplete="off"
+                            value={apiToken}
+                            onChange={(event) => setApiToken(event.target.value)}
+                            required
+                          />
+                        </Field>
+                        <div>
+                          <Button type="submit" variant="primary" disabled={connectToken.isPending}>
+                            {connectToken.isPending
+                              ? t('connections.tokenConnecting')
+                              : t('connections.connect')}
+                          </Button>
+                        </div>
+                      </Stack>
+                    </form>
+                    {catalog.item?.oauthConfigured ? (
+                      <Stack gap={4}>
+                        <Text size="sm" tone="muted">
+                          {t('connections.oauthAlternative')}
+                        </Text>
+                        <div>
+                          <Button href={connectHref}>{t('connections.connectOauth')}</Button>
+                        </div>
+                      </Stack>
+                    ) : null}
                   </Stack>
                 </Card>
-              ) : (
+              ) : null}
+
+              {connection && connection.status !== 'invalid_credentials' ? (
                 <Card>
-                  <Stack gap={6}>
-                    <Stack direction="row" align="between">
-                      <Heading as="h3" size="sm">
-                        {connected ? t('connections.connected') : t('connections.needsReconnect')}
-                      </Heading>
+                  <div className={styles.accountCard}>
+                    <div className={styles.accountHeader}>
+                      <div className={styles.accountIdentity}>
+                        <SourceIcon kind="jira" size="lg" />
+                        <div className={styles.accountCopy}>
+                          <Heading as="h3" size="sm">
+                            {connection.siteName ?? connection.name}
+                          </Heading>
+                          <Text size="sm" tone="muted">
+                            {connected
+                              ? t('connections.connected')
+                              : t('connections.needsReconnect')}
+                          </Text>
+                        </div>
+                      </div>
                       <Badge tone={connected ? 'success' : 'danger'}>
                         {connected
                           ? t('connections.status.active')
                           : t('connections.status.invalid')}
                       </Badge>
-                    </Stack>
-                    <Text>
-                      {connection.siteName ?? connection.name}
-                      {connection.accountLabel ? ` · ${connection.accountLabel}` : ''}
-                    </Text>
-                    <Text size="sm" tone="muted">
-                      {connection.baseUrl}
-                    </Text>
+                    </div>
+
                     {myself.data ? (
-                      <Text size="sm" tone="muted">
-                        {t('connections.jiraAccount', { name: myself.data.displayName })}
-                      </Text>
+                      <div className={styles.accountIdentity}>
+                        <Avatar name={myself.data.displayName} />
+                        <div className={styles.accountCopy}>
+                          <Text weight="medium">{myself.data.displayName}</Text>
+                          <Text size="sm" tone="muted">
+                            {myself.data.emailAddress ??
+                              connection.accountLabel ??
+                              t('connections.fact.account')}
+                          </Text>
+                        </div>
+                      </div>
+                    ) : connection.accountLabel ? (
+                      <div className={styles.accountIdentity}>
+                        <Avatar name={connection.accountLabel} />
+                        <div className={styles.accountCopy}>
+                          <Text weight="medium">{connection.accountLabel}</Text>
+                          <Text size="sm" tone="muted">
+                            {t('connections.fact.account')}
+                          </Text>
+                        </div>
+                      </div>
                     ) : null}
-                    {connection.status === 'invalid_credentials' ? (
-                      <Alert tone="danger">{t('connections.invalidCredentials')}</Alert>
-                    ) : null}
+
                     {myself.isError && connected ? (
                       <Alert tone="danger">{t('connections.jiraCheckFailed')}</Alert>
                     ) : null}
-                    <Stack direction="row" gap={4}>
-                      {connection.status === 'invalid_credentials' ? (
-                        <Button href={connectHref} variant="primary">
-                          {t('connections.reconnect')}
-                        </Button>
+
+                    <Divider />
+
+                    <FactList>
+                      <Fact label={t('connections.fact.site')}>
+                        <a
+                          className={styles.siteLink}
+                          href={connection.baseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {connection.baseUrl.replace(/^https:\/\//, '')}
+                        </a>
+                      </Fact>
+                      <Fact label={t('connections.fact.access')}>
+                        {connection.authMethod === 'api_token'
+                          ? t('connections.authMethod.apiToken')
+                          : t('connections.authMethod.oauth')}
+                      </Fact>
+                      {myself.data?.timeZone ? (
+                        <Fact label={t('connections.fact.timezone')}>{myself.data.timeZone}</Fact>
                       ) : null}
+                      {projects.data ? (
+                        <Fact label={t('connections.fact.projects')}>
+                          {t('connections.fact.projectsValue', {
+                            count: projects.data.projects.length,
+                          })}
+                        </Fact>
+                      ) : null}
+                      {storedIssues.isLoading ? null : (
+                        <Fact label={t('connections.fact.issues')}>
+                          {storedIssues.data?.meta
+                            ? t('connections.fact.issuesValue', {
+                                count: storedIssues.data.meta.issueCount,
+                              })
+                            : t('connections.fact.issuesEmpty')}
+                        </Fact>
+                      )}
+                    </FactList>
+
+                    <div className={styles.accountActions}>
+                      <div className={styles.accountLinks}>
+                        <Button href={connection.baseUrl} target="_blank" rel="noreferrer">
+                          {t('connections.openSite')}
+                        </Button>
+                        <Button variant="primary" onClick={() => navigate('/tasks')}>
+                          {t('connections.viewTasks')}
+                        </Button>
+                      </div>
                       <Button
                         variant="danger"
                         onClick={() => disconnect.mutate()}
@@ -202,10 +358,10 @@ export function ConnectionDetailPage() {
                       >
                         {t('connections.disconnect')}
                       </Button>
-                    </Stack>
-                  </Stack>
+                    </div>
+                  </div>
                 </Card>
-              )}
+              ) : null}
             </Stack>
           ) : null}
 

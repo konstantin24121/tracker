@@ -87,6 +87,8 @@
   --size-composer-min: 52px;
   --size-content-max: 720px;
   --size-content-wide: 880px;
+  --size-content-table: 1120px;
+  --size-table-min: 720px;
   --size-login-max: 440px;
   --size-login-copy: 440px;
   --size-toggle-width: 32px;
@@ -97,6 +99,7 @@
   --size-border: 1px;
   --size-focus-ring: 2px;
   --size-menu-min: 180px;
+  --size-popover: 360px;
   --size-dialog-width: 880px;
   --size-dialog-height: 640px;
   --size-dialog-nav: 220px;
@@ -132,6 +135,7 @@
 
   --duration-fast: 120ms;
   --duration-normal: 180ms;
+  --duration-spin: 800ms;
   --ease-standard: ease;
   --ease-linear: linear;
   --turn-full: 360deg;

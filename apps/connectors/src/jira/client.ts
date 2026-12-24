@@ -8,6 +8,11 @@ const MyselfPayload = z.object({
   timeZone: z.string().optional(),
 });
 
+const ServerInfoPayload = z.object({
+  baseUrl: z.string().optional(),
+  serverTitle: z.string().optional(),
+});
+
 const ProjectSearchPayload = z.object({
   values: z
     .array(
@@ -35,7 +40,19 @@ const IssuePayload = z.object({
 
 const SearchPayload = z.object({
   issues: z.array(IssuePayload).default([]),
+  nextPageToken: z.string().optional(),
+  isLast: z.boolean().optional(),
 });
+
+const ISSUE_FIELDS = ['summary', 'status', 'assignee', 'updated'] as const;
+const SEARCH_PAGE_SIZE = 100;
+const ALL_ACCESSIBLE_ISSUES_JQL = 'created >= "1970-01-01" ORDER BY updated DESC';
+/** Перекрытие курсора: JQL и часы Jira не гарантируют ту же миллисекунду, что метка синка. */
+const INCREMENTAL_OVERLAP_MS = 2 * 60 * 1000;
+
+export type JiraSession =
+  | { method: 'oauth'; cloudId: string; accessToken: string; baseUrl: string }
+  | { method: 'api_token'; email: string; apiToken: string; baseUrl: string };
 
 export class JiraApiError extends Error {
   constructor(
@@ -62,24 +79,60 @@ function toIssue(baseUrl: string, payload: z.infer<typeof IssuePayload>): JiraIs
   };
 }
 
-async function jiraGet(cloudId: string, accessToken: string, path: string): Promise<unknown> {
-  const response = await fetch(`https://api.atlassian.com/ex/jira/${cloudId}${path}`, {
-    headers: { authorization: `Bearer ${accessToken}`, accept: 'application/json' },
-  });
-  if (!response.ok) {
-    throw new JiraApiError(
-      response.status,
-      `Jira API ответил ${response.status}: ${await response.text()}`,
-    );
+function requestUrl(session: JiraSession, path: string): string {
+  if (session.method === 'oauth') {
+    return `https://api.atlassian.com/ex/jira/${session.cloudId}${path}`;
   }
-  return response.json();
+  return new URL(path, session.baseUrl).toString();
 }
 
-export async function fetchJiraMyself(
-  cloudId: string,
-  accessToken: string,
-): Promise<JiraMyselfResponse> {
-  const payload = MyselfPayload.parse(await jiraGet(cloudId, accessToken, '/rest/api/3/myself'));
+function authorizationHeader(session: JiraSession): string {
+  if (session.method === 'oauth') return `Bearer ${session.accessToken}`;
+  return `Basic ${Buffer.from(`${session.email}:${session.apiToken}`).toString('base64')}`;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function jiraRequest(
+  session: JiraSession,
+  path: string,
+  init: RequestInit = {},
+): Promise<unknown> {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const response = await fetch(requestUrl(session, path), {
+      ...init,
+      headers: {
+        authorization: authorizationHeader(session),
+        accept: 'application/json',
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
+      },
+    });
+
+    if (response.status === 429 && attempt < 3) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      await sleep(Number.isFinite(retryAfter) ? retryAfter * 1000 : 500 * 2 ** attempt);
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new JiraApiError(
+        response.status,
+        `Jira API ответил ${response.status}: ${await response.text()}`,
+      );
+    }
+    return response.json();
+  }
+
+  throw new JiraApiError(429, 'Jira API превысил лимит запросов');
+}
+
+export async function fetchJiraMyself(session: JiraSession): Promise<JiraMyselfResponse> {
+  const payload = MyselfPayload.parse(await jiraRequest(session, '/rest/api/3/myself'));
   return {
     accountId: payload.accountId,
     displayName: payload.displayName,
@@ -88,12 +141,19 @@ export async function fetchJiraMyself(
   };
 }
 
-export async function fetchJiraProjects(
-  cloudId: string,
-  accessToken: string,
-): Promise<JiraProject[]> {
+export async function fetchJiraServerInfo(
+  session: JiraSession,
+): Promise<{ baseUrl: string | null; serverTitle: string | null }> {
+  const payload = ServerInfoPayload.parse(await jiraRequest(session, '/rest/api/3/serverInfo'));
+  return {
+    baseUrl: payload.baseUrl ?? null,
+    serverTitle: payload.serverTitle ?? null,
+  };
+}
+
+export async function fetchJiraProjects(session: JiraSession): Promise<JiraProject[]> {
   const payload = ProjectSearchPayload.parse(
-    await jiraGet(cloudId, accessToken, '/rest/api/3/project/search?maxResults=50'),
+    await jiraRequest(session, '/rest/api/3/project/search?maxResults=50'),
   );
   return payload.values.map((project) => ({
     id: project.id,
@@ -102,35 +162,70 @@ export async function fetchJiraProjects(
   }));
 }
 
-export async function fetchJiraIssue(
-  cloudId: string,
-  accessToken: string,
-  baseUrl: string,
-  issueKey: string,
-): Promise<JiraIssue> {
+export async function fetchJiraIssue(session: JiraSession, issueKey: string): Promise<JiraIssue> {
   const payload = IssuePayload.parse(
-    await jiraGet(
-      cloudId,
-      accessToken,
-      `/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=summary,status,assignee,updated`,
+    await jiraRequest(
+      session,
+      `/rest/api/3/issue/${encodeURIComponent(issueKey)}?fields=${ISSUE_FIELDS.join(',')}`,
     ),
   );
-  return toIssue(baseUrl, payload);
+  return toIssue(session.baseUrl, payload);
 }
 
-export async function searchJiraIssues(
-  cloudId: string,
-  accessToken: string,
-  baseUrl: string,
+async function searchJiraPage(
+  session: JiraSession,
   jql: string,
-): Promise<JiraIssue[]> {
-  const params = new URLSearchParams({
-    jql,
-    maxResults: '20',
-    fields: 'summary,status,assignee,updated',
-  });
-  const payload = SearchPayload.parse(
-    await jiraGet(cloudId, accessToken, `/rest/api/3/search/jql?${params.toString()}`),
+  nextPageToken?: string,
+): Promise<z.infer<typeof SearchPayload>> {
+  return SearchPayload.parse(
+    await jiraRequest(session, '/rest/api/3/search/jql', {
+      method: 'POST',
+      body: JSON.stringify({
+        jql,
+        maxResults: SEARCH_PAGE_SIZE,
+        fields: [...ISSUE_FIELDS],
+        ...(nextPageToken ? { nextPageToken } : {}),
+      }),
+    }),
   );
-  return payload.issues.map((issue) => toIssue(baseUrl, issue));
+}
+
+export async function searchJiraIssues(session: JiraSession, jql: string): Promise<JiraIssue[]> {
+  const payload = await searchJiraPage(session, jql);
+  return payload.issues.map((issue) => toIssue(session.baseUrl, issue));
+}
+
+export function accessibleIssuesJql(updatedSince?: string): string {
+  if (!updatedSince) return ALL_ACCESSIBLE_ISSUES_JQL;
+  const sinceMs = Date.parse(updatedSince);
+  if (!Number.isFinite(sinceMs)) {
+    throw new Error('Некорректная метка синхронизации');
+  }
+  const cursor = Math.max(0, sinceMs - INCREMENTAL_OVERLAP_MS);
+  return `updated >= ${cursor} ORDER BY updated ASC`;
+}
+
+export async function listJiraIssuesPage(
+  session: JiraSession,
+  options: { updatedSince?: string; nextPageToken?: string } = {},
+): Promise<{ issues: JiraIssue[]; nextPageToken: string | null; isLast: boolean }> {
+  const page = await searchJiraPage(
+    session,
+    accessibleIssuesJql(options.updatedSince),
+    options.nextPageToken,
+  );
+  const isLast = page.isLast === true || !page.nextPageToken;
+  return {
+    issues: page.issues.map((issue) => toIssue(session.baseUrl, issue)),
+    nextPageToken: isLast ? null : (page.nextPageToken ?? null),
+    isLast,
+  };
+}
+
+export function normalizeJiraBaseUrl(value: string): string {
+  const url = new URL(value);
+  if (url.protocol !== 'https:') {
+    throw new Error('Jira URL должен начинаться с https://');
+  }
+  return url.origin;
 }

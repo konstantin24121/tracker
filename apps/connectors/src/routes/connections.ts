@@ -4,6 +4,8 @@ import {
   ConnectionApiQuery,
   ConnectionOAuthStartQuery,
   ConnectionOperations,
+  ConnectJiraTokenBody,
+  JiraIssuesQuery,
   JiraSearchQuery,
   UpdateConnectionPermissionsBody,
   defaultPermissions,
@@ -11,6 +13,7 @@ import {
   type ConnectionPermissionMode,
   type ConnectionsCatalogResponse,
   type JiraIssueResponse,
+  type JiraIssuesResponse,
   type JiraMyselfResponse,
   type JiraProjectsResponse,
   type JiraSearchResponse,
@@ -24,7 +27,11 @@ import {
   fetchJiraIssue,
   fetchJiraMyself,
   fetchJiraProjects,
+  fetchJiraServerInfo,
+  listJiraIssuesPage,
+  normalizeJiraBaseUrl,
   searchJiraIssues,
+  type JiraSession,
 } from '../jira/client.js';
 import {
   createJiraAuthorizationUrl,
@@ -33,7 +40,7 @@ import {
   listAccessibleSites,
   type JiraOAuthConfig,
 } from '../jira/oauth.js';
-import { ConnectionInvalidError, getValidJiraCredentials } from '../jira/session.js';
+import { ConnectionInvalidError, getValidJiraCredentials, toJiraSession } from '../jira/session.js';
 
 const OAUTH_COOKIE = 'tacker_jira_oauth';
 const OAUTH_COOKIE_PATH = '/api/connections/jira/oauth';
@@ -113,6 +120,7 @@ export async function connectionRoutes(
         return {
           kind,
           oauthConfigured: kind === 'jira' ? config.jiraOauthConfigured : false,
+          tokenAuthSupported: kind === 'jira',
           operations: ConnectionOperations[kind],
           connection: doc ? toConnectionDto(doc) : null,
         };
@@ -165,9 +173,16 @@ export async function connectionRoutes(
       const site = sites[0];
       if (!site) return redirectWithError(reply, returnTo, 'oauth_no_site');
 
+      const session: JiraSession = {
+        method: 'oauth',
+        cloudId: site.id,
+        accessToken: tokens.accessToken,
+        baseUrl: site.url,
+      };
+
       let accountLabel: string | null = null;
       try {
-        const myself = await fetchJiraMyself(site.id, tokens.accessToken);
+        const myself = await fetchJiraMyself(session);
         accountLabel = myself.displayName;
       } catch (error) {
         request.log.warn({ err: error }, 'Не удалось получить профиль Jira после OAuth');
@@ -177,11 +192,12 @@ export async function connectionRoutes(
         ownerId: stored.data.userId,
         name: site.name,
         baseUrl: site.url,
+        authMethod: 'oauth',
         accountLabel,
         siteName: site.name,
         cloudId: site.id,
       });
-      await credentials.save(connection._id, stored.data.userId, tokens);
+      await credentials.save(connection._id, stored.data.userId, { kind: 'oauth', ...tokens });
       request.log.info(
         { userId: stored.data.userId, connectionId: connection._id.toHexString() },
         'Jira подключена',
@@ -190,6 +206,67 @@ export async function connectionRoutes(
     } catch (error) {
       request.log.error({ err: error }, 'Ошибка обмена кода Jira OAuth');
       return redirectWithError(reply, returnTo, 'oauth_exchange_failed');
+    }
+  });
+
+  app.post('/connections/jira/token', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+
+    const body = ConnectJiraTokenBody.parse(request.body);
+    let baseUrl: string;
+    try {
+      baseUrl = normalizeJiraBaseUrl(body.baseUrl);
+    } catch {
+      return sendError(reply, 400, 'VALIDATION_FAILED', 'Укажите HTTPS-адрес сайта Jira');
+    }
+
+    const session: JiraSession = {
+      method: 'api_token',
+      email: body.email,
+      apiToken: body.apiToken,
+      baseUrl,
+    };
+
+    try {
+      const myself = await fetchJiraMyself(session);
+      let siteName = new URL(baseUrl).hostname;
+      try {
+        const info = await fetchJiraServerInfo(session);
+        siteName = info.serverTitle ?? siteName;
+        if (info.baseUrl) baseUrl = normalizeJiraBaseUrl(info.baseUrl);
+      } catch (error) {
+        request.log.warn({ err: error }, 'Не удалось получить serverInfo Jira');
+      }
+
+      const connection = await connections.upsertJira({
+        ownerId: identity.userId,
+        name: siteName,
+        baseUrl,
+        authMethod: 'api_token',
+        accountLabel: myself.displayName,
+        siteName,
+        cloudId: null,
+      });
+      await credentials.save(connection._id, identity.userId, {
+        kind: 'api_token',
+        email: body.email,
+        apiToken: body.apiToken,
+      });
+      request.log.info(
+        { userId: identity.userId, connectionId: connection._id.toHexString() },
+        'Jira подключена по API-токену',
+      );
+      return { connection: toConnectionDto(connection), operations: ConnectionOperations.jira };
+    } catch (error) {
+      if (error instanceof JiraApiError && (error.status === 401 || error.status === 403)) {
+        return sendError(reply, 401, 'INVALID_CREDENTIALS', 'Jira отклонила email или API-токен');
+      }
+      if (error instanceof JiraApiError && error.status === 404) {
+        return sendError(reply, 400, 'VALIDATION_FAILED', 'Сайт Jira не найден');
+      }
+      request.log.error({ err: error }, 'Ошибка подключения Jira по API-токену');
+      return sendError(reply, 502, 'UPSTREAM_UNAVAILABLE', 'Jira временно недоступна');
     }
   });
 
@@ -248,7 +325,7 @@ export async function connectionRoutes(
     if (!identity) return null;
     const { id } = ConnectionParams.parse(request.params);
     const doc = await connections.findOwned(id, identity.userId);
-    if (!doc || doc.kind !== 'jira' || !doc.cloudId) {
+    if (!doc || doc.kind !== 'jira') {
       sendError(reply, 404, 'NOT_FOUND', 'Подключение не найдено');
       return null;
     }
@@ -264,8 +341,8 @@ export async function connectionRoutes(
     }
 
     try {
-      const tokens = await getValidJiraCredentials(config, connections, credentials, doc);
-      return { doc, tokens };
+      const stored = await getValidJiraCredentials(config, connections, credentials, doc);
+      return { doc, session: toJiraSession(doc, stored) };
     } catch (error) {
       if (error instanceof ConnectionInvalidError) {
         sendError(reply, 409, 'CONNECTION_INVALID', 'Подключение нужно обновить');
@@ -278,12 +355,9 @@ export async function connectionRoutes(
   app.get('/connections/:id/jira/myself', async (request, reply) => {
     const query = ConnectionApiQuery.parse(request.query);
     const access = await withJiraAccess(request, reply, 'jira.myself', query.approved ?? false);
-    if (!access?.doc.cloudId) return;
+    if (!access) return;
     try {
-      const body: JiraMyselfResponse = await fetchJiraMyself(
-        access.doc.cloudId,
-        access.tokens.accessToken,
-      );
+      const body: JiraMyselfResponse = await fetchJiraMyself(access.session);
       return body;
     } catch (error) {
       return handleJiraError(request, reply, connections, access.doc._id, error);
@@ -298,10 +372,10 @@ export async function connectionRoutes(
       'jira.listProjects',
       query.approved ?? false,
     );
-    if (!access?.doc.cloudId) return;
+    if (!access) return;
     try {
       const body: JiraProjectsResponse = {
-        projects: await fetchJiraProjects(access.doc.cloudId, access.tokens.accessToken),
+        projects: await fetchJiraProjects(access.session),
       };
       return body;
     } catch (error) {
@@ -313,16 +387,27 @@ export async function connectionRoutes(
     const query = ConnectionApiQuery.parse(request.query);
     const { issueKey } = IssueParams.parse(request.params);
     const access = await withJiraAccess(request, reply, 'jira.getIssue', query.approved ?? false);
-    if (!access?.doc.cloudId) return;
+    if (!access) return;
     try {
       const body: JiraIssueResponse = {
-        issue: await fetchJiraIssue(
-          access.doc.cloudId,
-          access.tokens.accessToken,
-          access.doc.baseUrl,
-          issueKey,
-        ),
+        issue: await fetchJiraIssue(access.session, issueKey),
       };
+      return body;
+    } catch (error) {
+      return handleJiraError(request, reply, connections, access.doc._id, error);
+    }
+  });
+
+  app.get('/connections/:id/jira/issues', async (request, reply) => {
+    const query = JiraIssuesQuery.parse(request.query);
+    const access = await withJiraAccess(request, reply, 'jira.listIssues', query.approved ?? false);
+    if (!access) return;
+    try {
+      const result = await listJiraIssuesPage(access.session, {
+        updatedSince: query.updatedSince,
+        nextPageToken: query.nextPageToken,
+      });
+      const body: JiraIssuesResponse = result;
       return body;
     } catch (error) {
       return handleJiraError(request, reply, connections, access.doc._id, error);
@@ -337,15 +422,10 @@ export async function connectionRoutes(
       'jira.searchIssues',
       query.approved ?? false,
     );
-    if (!access?.doc.cloudId) return;
+    if (!access) return;
     try {
       const body: JiraSearchResponse = {
-        issues: await searchJiraIssues(
-          access.doc.cloudId,
-          access.tokens.accessToken,
-          access.doc.baseUrl,
-          query.jql,
-        ),
+        issues: await searchJiraIssues(access.session, query.jql),
       };
       return body;
     } catch (error) {

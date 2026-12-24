@@ -6,6 +6,10 @@ export type SourceKind = z.infer<typeof SourceKind>;
 export const ConnectionStatus = z.enum(['active', 'invalid_credentials', 'disabled']);
 export type ConnectionStatus = z.infer<typeof ConnectionStatus>;
 
+/** Способ, которым пользователь авторизовал источник. */
+export const ConnectionAuthMethod = z.enum(['oauth', 'api_token']);
+export type ConnectionAuthMethod = z.infer<typeof ConnectionAuthMethod>;
+
 /** Режим разрешения операции коннекшена на стороне Tacker. */
 export const ConnectionPermissionMode = z.enum(['always_allow', 'needs_approval']);
 export type ConnectionPermissionMode = z.infer<typeof ConnectionPermissionMode>;
@@ -30,6 +34,7 @@ export const Connection = z.object({
   name: z.string(),
   baseUrl: z.url(),
   status: ConnectionStatus,
+  authMethod: ConnectionAuthMethod,
   accountLabel: z.string().nullable(),
   siteName: z.string().nullable(),
   permissions: z.record(z.string(), ConnectionPermissionMode),

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ApiRoutes,
@@ -5,12 +6,18 @@ import {
   ConnectionsCatalogResponse,
   DisconnectConnectionResponse,
   JiraMyselfResponse,
+  JiraProjectsResponse,
   type ConnectionPermissionMode,
+  type ConnectJiraTokenBody,
   type SourceKind,
 } from '@tacker/shared';
 import { apiRequest } from '../api/client';
+import { clearStoredJiraIssues, readJiraSyncMeta, readStoredJiraIssues } from '../storage/localDb';
+import { syncJiraIssues, type JiraSyncProgress } from './syncJiraIssues.js';
 
 export const connectionsQueryKey = ['connections'] as const;
+export const jiraIssuesQueryKey = (connectionId: string | undefined) =>
+  ['local', 'jira-issues', connectionId] as const;
 
 export function useConnectionsCatalog() {
   return useQuery({
@@ -43,12 +50,32 @@ export function useUpdateConnectionPermissions(connectionId: string | undefined)
 export function useDisconnectConnection(connectionId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!connectionId) throw new Error('connectionId is required');
-      return apiRequest(ApiRoutes.connections.byId(connectionId), DisconnectConnectionResponse, {
-        method: 'DELETE',
-      });
+      const result = await apiRequest(
+        ApiRoutes.connections.byId(connectionId),
+        DisconnectConnectionResponse,
+        { method: 'DELETE' },
+      );
+      await clearStoredJiraIssues(connectionId);
+      return result;
     },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: connectionsQueryKey });
+      queryClient.invalidateQueries({ queryKey: ['local', 'jira-issues'] });
+    },
+  });
+}
+
+export function useConnectJiraToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ConnectJiraTokenBody) =>
+      apiRequest(ApiRoutes.connections.jiraToken, ConnectionResponse, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: connectionsQueryKey }),
   });
 }
@@ -59,4 +86,47 @@ export function useJiraMyself(connectionId: string | undefined, enabled: boolean
     enabled: Boolean(connectionId) && enabled,
     queryFn: () => apiRequest(ApiRoutes.connections.jiraMyself(connectionId!), JiraMyselfResponse),
   });
+}
+
+export function useJiraProjects(connectionId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['connections', connectionId, 'jira', 'projects'],
+    enabled: Boolean(connectionId) && enabled,
+    queryFn: () =>
+      apiRequest(ApiRoutes.connections.jiraProjects(connectionId!), JiraProjectsResponse),
+  });
+}
+
+export function useStoredJiraIssues(connectionId: string | undefined) {
+  return useQuery({
+    queryKey: jiraIssuesQueryKey(connectionId),
+    enabled: Boolean(connectionId),
+    queryFn: async () => {
+      const [issues, meta] = await Promise.all([
+        readStoredJiraIssues(connectionId),
+        connectionId ? readJiraSyncMeta(connectionId) : Promise.resolve(null),
+      ]);
+      return { issues, meta };
+    },
+  });
+}
+
+export function useSyncJiraIssues(connectionId: string | undefined) {
+  const queryClient = useQueryClient();
+  const [progress, setProgress] = useState<JiraSyncProgress | null>(null);
+  const mutation = useMutation({
+    mutationFn: async (approved?: boolean) => {
+      if (!connectionId) throw new Error('connectionId is required');
+      return syncJiraIssues({
+        connectionId,
+        approved: Boolean(approved),
+        onProgress: setProgress,
+        onPageSaved: () => {
+          void queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) });
+        },
+      });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) }),
+  });
+  return { ...mutation, progress };
 }

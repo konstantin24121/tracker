@@ -25,7 +25,7 @@ erDiagram
 
 ### Connection
 
-Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, accountLabel, siteName, permissions). Креды (OAuth-токены) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`.
+Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, authMethod, accountLabel, siteName, permissions). Креды (OAuth-токены или API-токен) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`. Снимок issue после чтения API хранится в IndexedDB браузера вместе с меткой последнего синка, не в MongoDB. Повторный синк обновляет только изменившиеся issue.
 
 ### Flow → Stage → Requirement
 

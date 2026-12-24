@@ -1,0 +1,52 @@
+.wrap {
+  width: var(--size-full);
+  overflow: auto;
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.table {
+  width: var(--size-full);
+  min-width: var(--size-table-min);
+  border-collapse: collapse;
+}
+
+.head {
+  background: var(--color-bg-elevated);
+}
+
+.row {
+  border-top: var(--size-border) solid var(--color-border);
+}
+
+.head .row {
+  border-top: var(--size-border) solid var(--color-transparent);
+}
+
+.header,
+.cell {
+  padding: var(--space-5) var(--space-6);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.header {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.cell {
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.row:hover .cell {
+  background: var(--color-surface-hover);
+}

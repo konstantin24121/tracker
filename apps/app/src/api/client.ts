@@ -39,8 +39,13 @@ export async function apiRequest<T extends z.ZodType>(
   const send = () => fetch(path, { ...init, credentials: 'include' });
 
   let response = await send();
-  if (response.status === 401 && (await refreshSession())) {
-    response = await send();
+  if (response.status === 401) {
+    const error = await toApiError(response);
+    if (error.code === 'UNAUTHENTICATED' && (await refreshSession())) {
+      response = await send();
+    } else {
+      throw error;
+    }
   }
   if (!response.ok) throw await toApiError(response);
   return schema.parse(await response.json());

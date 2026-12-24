@@ -1,0 +1,54 @@
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+}
+
+.key:hover {
+  color: var(--color-accent);
+}
+
+.syncSteps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+
+.syncStep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--size-control-lg);
+  padding: var(--space-4) var(--space-5);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.syncMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+  flex: var(--flex-none);
+  color: var(--color-text-faint);
+}
+
+.syncStepDone .syncMark {
+  color: var(--color-success);
+}
+
+.syncCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+}

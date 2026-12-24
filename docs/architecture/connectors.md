@@ -1,28 +1,30 @@
 # Источники данных (коннекторы)
 
-Статус: **Jira OAuth реализован** (этап 1). Сервис `connectors` — единственный, кто знает креды и ходит во внешние API.
+Статус: **Jira подключена** (этап 1): API-токен и OAuth, публичные пути операций, пермишены. Сервис `connectors` — единственный, кто знает креды и ходит во внешние API. Сырые ответы источников на сервере не хранятся: снимок пишется в IndexedDB браузера (см. ADR-0007).
 
 ## Общие принципы
 
 - Только **чтение** на первых этапах.
 - Креды шифруются (AES-256-GCM, ключ из env `CONNECTORS_ENCRYPTION_KEY`), в API отдаётся только `Connection` без секретов.
-- Подключение идёт по OAuth. Публичные пути операций живут в `packages/shared` (`ConnectionOperations`) и вызываются через gateway.
+- Подключение идёт по API-токену или OAuth. Публичные пути операций живут в `packages/shared` (`ConnectionOperations`) и вызываются через gateway.
 - На нашей стороне у каждой операции есть пермишен: `always_allow` или `needs_approval`.
 - Для каждого источника — нормализованные типы (issue, merge request, message), которые используют скрипты флоу через `FlowContext`.
 - Учёт rate limit'ов и ретраи с backoff внутри коннектора; кэш ответов на время одного `SyncRun`.
-- Инкрементальная синхронизация по `updated`/`since`, где API это позволяет.
+- Инкрементальная синхронизация по `updated`/`since`, где API это позволяет. Для Jira клиент хранит метку последнего синка в IndexedDB и при повторе запрашивает только изменившиеся issue (ADR-0009).
 
 ## Jira
 
-|                     |                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| API                 | Jira Cloud REST v3 / Jira Server/DC REST v2                                              |
-| Авторизация (MVP)   | Cloud: OAuth 2.0 (3LO), scopes `read:jira-work`, `read:jira-user`, `offline_access`      |
-| Авторизация (позже) | Server/DC: Personal Access Token                                                         |
-| Callback            | `${PUBLIC_URL}/api/connections/jira/oauth/callback`                                      |
-| Публичные пути      | `GET /api/connections/:id/jira/myself`, `/projects`, `/issues/:issueKey`, `/search?jql=` |
-| Ключевые методы     | `GET /rest/api/3/myself`, `/project/search`, `/search/jql`, `/issue/{key}`               |
-| Лимиты              | Cloud — адаптивные, ориентироваться на `Retry-After`                                     |
+|                     |                                                                                                                                                       |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API                 | Jira Cloud REST v3 / Jira Server/DC REST v2                                                                                                           |
+| Авторизация (MVP)   | Cloud: API-токен Atlassian (email + token) или OAuth 2.0 (3LO), scopes `read:jira-work`, `read:jira-user`, `offline_access`                           |
+| Авторизация (позже) | Server/DC: Personal Access Token                                                                                                                      |
+| Callback            | `${PUBLIC_URL}/api/connections/jira/oauth/callback`                                                                                                   |
+| Подключение токеном | `POST /api/connections/jira/token` `{ baseUrl, email, apiToken }`                                                                                     |
+| Публичные пути      | `GET /api/connections/:id/jira/myself`, `/projects`, `/issues`, `/issues/:issueKey`, `/search?jql=`                                                   |
+| Ключевые методы     | `GET /rest/api/3/myself`, `/project/search`, `/search/jql`, `/issue/{key}`                                                                            |
+| Список задач        | `GET /issues?updatedSince=&nextPageToken=` → одна страница `POST /rest/api/3/search/jql`. Без метки — полный список; с меткой — `updated >=` epoch мс |
+| Лимиты              | Cloud — адаптивные, ориентироваться на `Retry-After`                                                                                                  |
 
 ## GitLab
 

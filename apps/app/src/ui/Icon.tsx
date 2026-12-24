@@ -29,7 +29,8 @@ export type IconName =
   | 'sliders'
   | 'google'
   | 'apple'
-  | 'download';
+  | 'download'
+  | 'sync';
 
 export type IconSize = 'sm' | 'md' | 'lg';
 
@@ -193,6 +194,14 @@ const paths: Record<Exclude<IconName, 'google'>, ReactNode> = {
       <path d="M8 2.8v7.1" {...stroke} />
       <path d="M5.2 7.4 8 10.2l2.8-2.8" {...stroke} />
       <path d="M3.4 12.8h9.2" {...stroke} />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M12.6 6.2A4.8 4.8 0 0 0 4.1 5.1" {...stroke} />
+      <path d="M3.4 3.4v2.6h2.6" {...stroke} />
+      <path d="M3.4 9.8A4.8 4.8 0 0 0 11.9 10.9" {...stroke} />
+      <path d="M12.6 12.6V10h-2.6" {...stroke} />
     </>
   ),
 };

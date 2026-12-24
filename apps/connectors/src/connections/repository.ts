@@ -2,6 +2,7 @@ import { ObjectId, type Collection, type Db } from 'mongodb';
 import {
   defaultPermissions,
   type Connection,
+  type ConnectionAuthMethod,
   type ConnectionPermissionMode,
   type ConnectionStatus,
   type SourceKind,
@@ -14,6 +15,7 @@ export interface ConnectionDoc {
   name: string;
   baseUrl: string;
   status: ConnectionStatus;
+  authMethod: ConnectionAuthMethod;
   accountLabel: string | null;
   siteName: string | null;
   cloudId: string | null;
@@ -53,9 +55,10 @@ export class ConnectionsRepository {
     ownerId: string;
     name: string;
     baseUrl: string;
+    authMethod: ConnectionAuthMethod;
     accountLabel: string | null;
     siteName: string | null;
-    cloudId: string;
+    cloudId: string | null;
   }): Promise<ConnectionDoc> {
     const now = new Date();
     const existing = await this.findByOwnerAndKind(input.ownerId, 'jira');
@@ -67,6 +70,7 @@ export class ConnectionsRepository {
           name: input.name,
           baseUrl: input.baseUrl,
           status: 'active',
+          authMethod: input.authMethod,
           accountLabel: input.accountLabel,
           siteName: input.siteName,
           cloudId: input.cloudId,
@@ -119,6 +123,7 @@ export function toConnectionDto(doc: ConnectionDoc): Connection {
     name: doc.name,
     baseUrl: doc.baseUrl,
     status: doc.status,
+    authMethod: doc.authMethod ?? 'oauth',
     accountLabel: doc.accountLabel,
     siteName: doc.siteName,
     permissions: doc.permissions,

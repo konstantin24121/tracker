@@ -9,6 +9,7 @@ import {
 export const ConnectionCatalogItem = z.object({
   kind: SourceKind,
   oauthConfigured: z.boolean(),
+  tokenAuthSupported: z.boolean(),
   operations: z.array(ConnectionOperation),
   connection: Connection.nullable(),
 });
@@ -39,6 +40,13 @@ export const ConnectionOAuthStartQuery = z.object({
   returnTo: z.string().optional(),
 });
 export type ConnectionOAuthStartQuery = z.infer<typeof ConnectionOAuthStartQuery>;
+
+export const ConnectJiraTokenBody = z.object({
+  baseUrl: z.url(),
+  email: z.email(),
+  apiToken: z.string().min(1),
+});
+export type ConnectJiraTokenBody = z.infer<typeof ConnectJiraTokenBody>;
 
 /** Коды ошибок OAuth коннекшена: передаются во фронтенд через `?connectionError=`. */
 export const ConnectionErrorCode = z.enum([
@@ -99,6 +107,23 @@ export const JiraSearchResponse = z.object({
   issues: z.array(JiraIssue),
 });
 export type JiraSearchResponse = z.infer<typeof JiraSearchResponse>;
+
+export const JiraIssuesQuery = z.object({
+  approved: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+  updatedSince: z.iso.datetime().optional(),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type JiraIssuesQuery = z.infer<typeof JiraIssuesQuery>;
+
+export const JiraIssuesResponse = z.object({
+  issues: z.array(JiraIssue),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type JiraIssuesResponse = z.infer<typeof JiraIssuesResponse>;
 
 export const ConnectionApiQuery = z.object({
   approved: z

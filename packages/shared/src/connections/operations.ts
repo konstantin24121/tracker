@@ -27,6 +27,12 @@ export const ConnectionOperations: Record<SourceKind, ConnectionOperation[]> = {
       path: '/api/connections/{connectionId}/jira/search',
       defaultMode: 'always_allow',
     },
+    {
+      id: 'jira.listIssues',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/jira/issues',
+      defaultMode: 'always_allow',
+    },
   ],
   gitlab: [],
   slack: [],
