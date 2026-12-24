@@ -2,16 +2,16 @@
 
 ## Сервисы
 
-| Сервис              | Статус        | Ответственность                                                                                        | Данные (MongoDB)                   |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `apps/app`          | ✅ этап 0     | SPA: вход, флоу, задачи, чат с агентом                                                                 | —                                  |
-| `apps/gateway`      | ✅ этап 0     | Единая точка входа `/api/*`: проверка access-токена, маршрутизация, проставление идентичности          | —                                  |
-| `apps/auth-service` | ✅ этап 0     | Google OAuth, пользователи, сессии, выпуск токенов                                                     | `users`, `sessions`                |
-| `connectors`        | план (этап 1) | Подключения к источникам, хранение кредов (шифрование), клиенты Jira/GitLab/Slack, нормализация данных | `connections`, `credentials`       |
-| `flows`             | план (этап 2) | CRUD флоу/этапов/требований, задачи (`WorkItem`), история синхронизаций                                | `flows`, `work_items`, `sync_runs` |
-| `scheduler`         | план (этап 2) | Периодический запуск синхронизаций, очередь заданий                                                    | `jobs`                             |
-| `runner`            | план (этап 3) | Изолированное исполнение скриптов флоу                                                                 | —                                  |
-| `agent`             | план (этап 3) | Диалог с LLM, генерация и валидация `FlowScript`, пробные прогоны                                      | `conversations`, `flow_scripts`    |
+| Сервис              | Статус        | Ответственность                                                                                     | Данные (MongoDB)                   |
+| ------------------- | ------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `apps/app`          | ✅ этап 0     | SPA: вход, флоу, задачи, чат с агентом                                                              | —                                  |
+| `apps/gateway`      | ✅ этап 0     | Единая точка входа `/api/*`: проверка access-токена, маршрутизация, проставление идентичности       | —                                  |
+| `apps/auth-service` | ✅ этап 0     | Google OAuth, пользователи, сессии, выпуск токенов                                                  | `users`, `sessions`                |
+| `connectors`        | ✅ этап 1     | Подключения к источникам, OAuth, хранение кредов (шифрование), клиент Jira, публичные пути операций | `connections`, `credentials`       |
+| `flows`             | план (этап 2) | CRUD флоу/этапов/требований, задачи (`WorkItem`), история синхронизаций                             | `flows`, `work_items`, `sync_runs` |
+| `scheduler`         | план (этап 2) | Периодический запуск синхронизаций, очередь заданий                                                 | `jobs`                             |
+| `runner`            | план (этап 3) | Изолированное исполнение скриптов флоу                                                              | —                                  |
+| `agent`             | план (этап 3) | Диалог с LLM, генерация и валидация `FlowScript`, пробные прогоны                                   | `conversations`, `flow_scripts`    |
 
 ## Схема
 
@@ -19,19 +19,19 @@
 flowchart LR
   Browser[Браузер / apps/app] -->|/api/*| GW[gateway]
   GW -->|/auth/*| AUTH[auth-service]
-  GW -.->|/connections/*| CONN[connectors]
+  GW -->|/connections/*| CONN[connectors]
   GW -.->|/flows/*| FLOWS[flows]
   GW -.->|/agent/*| AGENT[agent]
   SCHED[scheduler] -.-> FLOWS
   FLOWS -.->|run script| RUNNER[runner]
   RUNNER -.->|fetch data via| CONN
   AGENT -.->|validate / dry-run| RUNNER
-  CONN -.-> JIRA[(Jira API)]
+  CONN --> JIRA[(Jira API)]
   CONN -.-> GITLAB[(GitLab API)]
   CONN -.-> SLACK[(Slack API)]
   AUTH --> MONGO[(MongoDB)]
   FLOWS -.-> MONGO
-  CONN -.-> MONGO
+  CONN --> MONGO
 ```
 
 Сплошные линии — реализовано, пунктир — план.

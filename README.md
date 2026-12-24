@@ -7,7 +7,7 @@
 ```bash
 npm install
 cp .env.example .env   # заполнить JWT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
-npm run dev            # MongoDB + auth-service + gateway + web
+npm run dev            # MongoDB + auth-service + connectors + gateway + web
 ```
 
 Открыть http://localhost:5280. Настройка Google OAuth — [docs/architecture/auth.md](docs/architecture/auth.md#настройка-google-oauth-client).
@@ -19,6 +19,7 @@ npm run dev            # MongoDB + auth-service + gateway + web
 | `apps/app`             | Web-приложение (React, Vite)                              |
 | `apps/gateway`         | Публичный API `/api/*`, проверка сессии, прокси в сервисы |
 | `apps/auth-service`    | Google OAuth, пользователи, сессии                        |
+| `apps/connectors`      | OAuth-подключения, шифрование кредов, API Jira            |
 | `packages/shared`      | Контракты фронт ↔ бек (zod) и доменная модель             |
 | `packages/service-kit` | Общие утилиты бекенда                                     |
 | `docs/`                | [База знаний](docs/README.md)                             |

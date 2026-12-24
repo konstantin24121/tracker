@@ -7,7 +7,8 @@ tacker/
 ├── apps/
 │   ├── app/            # web (React + Vite)
 │   ├── gateway/        # публичный API, авторизация запросов, прокси в сервисы
-│   └── auth-service/   # Google OAuth, users, sessions
+│   ├── auth-service/   # Google OAuth, users, sessions
+│   └── connectors/     # OAuth-подключения, шифрование кредов, API источников
 ├── packages/
 │   ├── shared/         # контракты фронт ↔ бек: zod-схемы, типы, пути API, доменная модель
 │   └── service-kit/    # только для бекенда: config, logger, mongo, JWT, внутренние заголовки

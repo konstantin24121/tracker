@@ -21,6 +21,10 @@
   border-color: var(--color-accent);
 }
 
+.control:focus-visible {
+  outline: none;
+}
+
 .control:disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
@@ -61,6 +65,11 @@
   border: none;
   background: var(--color-transparent);
   color: var(--color-text);
+  outline: none;
+}
+
+.searchInput:focus,
+.searchInput:focus-visible {
   outline: none;
 }
 

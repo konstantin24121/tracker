@@ -1,0 +1,17 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: min(var(--size-content-max), var(--size-full));
+  margin: var(--space-0) auto;
+  padding: var(--space-9) var(--space-7);
+}
+
+.wide {
+  width: min(var(--size-content-wide), var(--size-full));
+}
+
+.start {
+  margin-left: var(--space-0);
+  margin-right: auto;
+}

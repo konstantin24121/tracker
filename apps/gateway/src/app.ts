@@ -8,7 +8,10 @@ import type { GatewayConfig } from './config.js';
 
 /** Таблица маршрутизации: публичный префикс → внутренний сервис. */
 function upstreams(config: GatewayConfig) {
-  return [{ prefix: '/api/auth', upstream: config.AUTH_SERVICE_URL, rewritePrefix: '/auth' }];
+  return [
+    { prefix: '/api/auth', upstream: config.AUTH_SERVICE_URL, rewritePrefix: '/auth' },
+    { prefix: '/api/connections', upstream: config.CONNECTORS_URL, rewritePrefix: '/connections' },
+  ];
 }
 
 export async function buildApp(config: GatewayConfig) {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 import type { User } from '@tacker/shared';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
@@ -40,6 +41,7 @@ export function SettingsDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [query, setQuery] = useState('');
   const [autoMemory, setAutoMemory] = useState(true);
@@ -169,18 +171,18 @@ export function SettingsDialog({
             <SettingsGroup title={t('settings.section.connections')}>
               <SettingsRow
                 title={t('source.jira')}
-                description={t('home.sourceNotConnected')}
-                action={<Button size="sm">{t('settings.connections.connect')}</Button>}
-              />
-              <SettingsRow
-                title={t('source.gitlab')}
-                description={t('home.sourceNotConnected')}
-                action={<Button size="sm">{t('settings.connections.connect')}</Button>}
-              />
-              <SettingsRow
-                title={t('source.slack')}
-                description={t('home.sourceNotConnected')}
-                action={<Button size="sm">{t('settings.connections.connect')}</Button>}
+                description={t('connections.jiraDescription')}
+                action={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      onClose();
+                      navigate('/connections/jira');
+                    }}
+                  >
+                    {t('settings.connections.connect')}
+                  </Button>
+                }
               />
             </SettingsGroup>
           ) : null}

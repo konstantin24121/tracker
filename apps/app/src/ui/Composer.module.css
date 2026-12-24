@@ -30,6 +30,11 @@
   outline: none;
 }
 
+.input:focus,
+.input:focus-visible {
+  outline: none;
+}
+
 .input::placeholder {
   color: var(--color-text-faint);
 }

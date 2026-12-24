@@ -25,6 +25,7 @@ npm run dev
 | Web (Vite)   | http://localhost:5280 — проксирует `/api` → gateway |
 | gateway      | http://127.0.0.1:4000                               |
 | auth-service | http://127.0.0.1:4001 (только внутренний)           |
+| connectors   | http://127.0.0.1:4002 (только внутренний)           |
 | MongoDB      | mongodb://127.0.0.1:27017/tacker                    |
 
 Браузер ходит только на `:5280`: благодаря прокси Vite фронтенд и API на одном origin, cookie `SameSite=Lax` работают без CORS.
@@ -37,4 +38,5 @@ npm run dev
 
 - Проверить API: `curl http://localhost:5280/api/health`, `curl -i http://localhost:5280/api/auth/me` (→ 401 без входа).
 - Сбросить локальную БД: остановить `npm run dev`, удалить `.data/mongo`.
-- Логи всех сервисов идут в один терминал с префиксами `[mongo] [auth] [gateway] [app]`.
+- Логи всех сервисов идут в один терминал с префиксами `[mongo] [auth] [connectors] [gateway] [app]`.
+- Jira OAuth: создать 3LO-приложение в [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/), указать callback `${PUBLIC_URL}/api/connections/jira/oauth/callback`, scopes `read:jira-work`, `read:jira-user`, `offline_access`, записать `ATLASSIAN_CLIENT_ID` / `ATLASSIAN_CLIENT_SECRET` и `CONNECTORS_ENCRYPTION_KEY` в `.env`.

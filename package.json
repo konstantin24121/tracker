@@ -6,11 +6,12 @@
     "packages/shared",
     "packages/service-kit",
     "apps/auth-service",
+    "apps/connectors",
     "apps/gateway",
     "apps/app"
   ],
   "scripts": {
-    "dev": "concurrently -k -n mongo,auth,gateway,app -c gray,magenta,cyan,green \"npm:dev:mongo\" \"npm run dev -w @tacker/auth-service\" \"npm run dev -w @tacker/gateway\" \"npm run dev -w @tacker/app\"",
+    "dev": "concurrently -k -n mongo,auth,connectors,gateway,app -c gray,magenta,yellow,cyan,green \"npm:dev:mongo\" \"npm run dev -w @tacker/auth-service\" \"npm run dev -w @tacker/connectors\" \"npm run dev -w @tacker/gateway\" \"npm run dev -w @tacker/app\"",
     "dev:mongo": "tsx scripts/dev-mongo.ts",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

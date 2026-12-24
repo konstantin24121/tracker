@@ -1,6 +1,6 @@
 # Доменная модель
 
-Статус: **черновик**. Контракты — `packages/shared/src/domain/*`. Сейчас реализован только `User` (auth-service); остальное — целевая модель для следующих этапов.
+Статус: **черновик**. Контракты — `packages/shared/src/domain/*`. Реализованы `User` (auth-service) и `Connection` (connectors); остальное — целевая модель для следующих этапов.
 
 ```mermaid
 erDiagram
@@ -25,7 +25,7 @@ erDiagram
 
 ### Connection
 
-Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status). Креды (PAT, OAuth-токены) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу.
+Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, accountLabel, siteName, permissions). Креды (OAuth-токены) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`.
 
 ### Flow → Stage → Requirement
 

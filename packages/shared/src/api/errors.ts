@@ -6,6 +6,9 @@ export const ApiErrorCode = z.enum([
   'NOT_FOUND',
   'VALIDATION_FAILED',
   'UPSTREAM_UNAVAILABLE',
+  'PERMISSION_REQUIRED',
+  'CONNECTION_INVALID',
+  'OAUTH_NOT_CONFIGURED',
   'INTERNAL',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;

@@ -8,6 +8,17 @@ export const ApiRoutes = {
     logout: '/api/auth/logout',
     me: '/api/auth/me',
   },
+  connections: {
+    catalog: '/api/connections',
+    byId: (id: string) => `/api/connections/${id}`,
+    permissions: (id: string) => `/api/connections/${id}/permissions`,
+    jiraOAuthStart: '/api/connections/jira/oauth/start',
+    jiraOAuthCallback: '/api/connections/jira/oauth/callback',
+    jiraMyself: (id: string) => `/api/connections/${id}/jira/myself`,
+    jiraProjects: (id: string) => `/api/connections/${id}/jira/projects`,
+    jiraIssue: (id: string, issueKey: string) => `/api/connections/${id}/jira/issues/${issueKey}`,
+    jiraSearch: (id: string) => `/api/connections/${id}/jira/search`,
+  },
 } as const;
 
 /** Пути gateway, доступные без access-токена. */
@@ -17,4 +28,5 @@ export const PublicApiRoutes: readonly string[] = [
   ApiRoutes.auth.googleCallback,
   ApiRoutes.auth.refresh,
   ApiRoutes.auth.logout,
+  ApiRoutes.connections.jiraOAuthCallback,
 ];

@@ -1,0 +1,44 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: var(--flex-none);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.md {
+  width: var(--size-source-mark);
+  height: var(--size-source-mark);
+}
+
+.lg {
+  width: var(--size-source-mark-lg);
+  height: var(--size-source-mark-lg);
+  border-radius: var(--radius-lg);
+}
+
+.logo {
+  display: block;
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+}
+
+.md .logo {
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+}
+
+.lg .logo {
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+}
+
+.jira {
+  fill: var(--color-jira);
+}
+
+.jiraDeep {
+  fill: var(--color-jira-deep);
+}
