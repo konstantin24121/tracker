@@ -1,0 +1,60 @@
+.header {
+  min-height: var(--size-control-md);
+}
+
+.summary {
+  text-align: right;
+}
+
+.table {
+  table-layout: fixed;
+}
+
+.progressRow {
+  height: var(--size-control-lg);
+}
+
+.cellInner {
+  display: flex;
+  align-items: center;
+  width: var(--size-full);
+  min-width: var(--space-0);
+  height: var(--size-icon-lg);
+  min-height: var(--size-icon-lg);
+  max-height: var(--size-icon-lg);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.step {
+  width: var(--size-dialog-nav);
+}
+
+.status {
+  width: var(--size-sync-status-col);
+}
+
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+  overflow: hidden;
+  color: var(--color-text-faint);
+}
+
+.markDone {
+  color: var(--color-success);
+}
+
+.markFailed {
+  color: var(--color-danger);
+}

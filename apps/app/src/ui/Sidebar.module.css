@@ -1,8 +1,8 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  width: var(--size-sidebar);
-  height: var(--layout-sidebar-height);
+  width: var(--size-full);
+  height: var(--size-full);
   background: var(--color-bg-sidebar);
   border-right: var(--size-border) solid var(--color-border);
   flex: var(--flex-none);
@@ -19,7 +19,7 @@
 }
 
 .footer {
-  padding: var(--space-6);
+  padding: var(--space-4);
   border-top: var(--size-border) solid var(--color-border);
 }
 

@@ -67,7 +67,9 @@
           const inputName = params.get('set');
           if (!inputName) return;
           setTimeout(() => {
-            const input = live.stateMachineInputs('State Machine 1')?.find((item) => item.name === inputName);
+            const input = live
+              .stateMachineInputs('State Machine 1')
+              ?.find((item) => item.name === inputName);
             if (input) input.value = true;
           }, 80);
         }, replay);
@@ -77,7 +79,7 @@
       (params.get('times') || '0.5,1.5,3,5,7,9')
         .split(',')
         .map(Number)
-        .forEach(time => make(document.getElementById('frames'), 200, time));
+        .forEach((time) => make(document.getElementById('frames'), 200, time));
     </script>
   </body>
 </html>

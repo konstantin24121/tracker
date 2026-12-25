@@ -34,6 +34,7 @@ export { Sidebar, SidebarHint, SidebarSection } from './Sidebar';
 export { TopBar } from './TopBar';
 export { Panel } from './Panel';
 export { AppShell, AppContent } from './AppShell';
+export { useSidebarUi } from './sidebarUi';
 export { Page } from './Page';
 export { Composer } from './Composer';
 export { Message, MessageThread } from './Message';

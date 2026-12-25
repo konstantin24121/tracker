@@ -26,6 +26,8 @@ export const connectionsQueryKey = ['connections'] as const;
 export const jiraIssuesQueryKey = (connectionId: string | undefined) =>
   ['local', 'jira-issues', connectionId] as const;
 export const peopleQueryKey = ['local', 'people'] as const;
+export const sourceUsersQueryKey = (connectionId: string | undefined) =>
+  ['local', 'source-users', connectionId] as const;
 
 export function useConnectionsCatalog() {
   return useQuery({
@@ -72,6 +74,7 @@ export function useDisconnectConnection(connectionId: string | undefined) {
       queryClient.invalidateQueries({ queryKey: connectionsQueryKey });
       queryClient.invalidateQueries({ queryKey: ['local', 'jira-issues'] });
       queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+      queryClient.invalidateQueries({ queryKey: ['local', 'source-users'] });
     },
   });
 }
@@ -120,6 +123,14 @@ export function useStoredJiraIssues(connectionId: string | undefined) {
   });
 }
 
+export function useStoredSourceUsers(connectionId: string | undefined) {
+  return useQuery({
+    queryKey: sourceUsersQueryKey(connectionId),
+    enabled: Boolean(connectionId),
+    queryFn: () => readStoredSourceUsers(connectionId),
+  });
+}
+
 export function usePeopleDirectory() {
   return useQuery({
     queryKey: peopleQueryKey,
@@ -155,12 +166,14 @@ export function useSyncJiraIssues(connectionId: string | undefined) {
         onPageSaved: () => {
           void queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) });
           void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+          void queryClient.invalidateQueries({ queryKey: sourceUsersQueryKey(connectionId) });
         },
       });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) });
       void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+      void queryClient.invalidateQueries({ queryKey: sourceUsersQueryKey(connectionId) });
     },
   });
   return { ...mutation, progress };

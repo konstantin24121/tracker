@@ -241,12 +241,16 @@ export async function syncJiraIssues(options: {
     peopleFetched: 0,
     peopleTotal: 0,
   });
+  let peopleFetched = 0;
+  let peopleTotal = 0;
   await syncJiraPeople({
     connectionId,
     approved,
     mode,
     fetchedIssues,
-    onProgress: ({ peopleFetched, peopleTotal }) => {
+    onProgress: (peopleProgress) => {
+      peopleFetched = peopleProgress.peopleFetched;
+      peopleTotal = peopleProgress.peopleTotal;
       onProgress({
         mode,
         step: 'people',
@@ -268,8 +272,8 @@ export async function syncJiraIssues(options: {
     page,
     fetched,
     saved,
-    peopleFetched: 0,
-    peopleTotal: 0,
+    peopleFetched,
+    peopleTotal,
   });
   const issueCount = await countStoredJiraIssues(connectionId);
   return writeJiraSyncMeta(connectionId, {

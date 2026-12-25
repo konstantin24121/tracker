@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ApiError } from '../api/client';
-import type { JiraSyncProgress, JiraSyncStep } from '../connections/syncJiraIssues.js';
 import {
   useConnectionKind,
   usePeopleDirectory,
@@ -10,22 +9,17 @@ import {
   useSyncJiraIssues,
 } from '../connections/useConnections';
 import { personFromJiraUser } from '../people/matchPeople.js';
-import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
   Alert,
   AppContent,
   Badge,
   Button,
   EmptyState,
-  Icon,
-  IconButton,
   Page,
   PersonAvatar,
-  Popover,
   SourceIcon,
   Spinner,
   Stack,
-  StatusDot,
   Table,
   TableBody,
   TableCell,
@@ -34,19 +28,8 @@ import {
   TableRow,
   Text,
   TopBar,
-  cx,
 } from '../ui';
 import styles from './TasksPage.module.css';
-
-const syncSteps: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'people', 'write-mark'];
-
-const syncStepTitleKey: Record<JiraSyncStep, DictionaryKey> = {
-  'read-local': 'tasks.sync.step.readLocal',
-  fetch: 'tasks.sync.step.fetch',
-  save: 'tasks.sync.step.save',
-  people: 'tasks.sync.step.people',
-  'write-mark': 'tasks.sync.step.writeMark',
-};
 
 function formatUpdatedAt(value: string | null): string {
   if (!value) return '—';
@@ -56,104 +39,6 @@ function formatUpdatedAt(value: string | null): string {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
-}
-
-function stepState(
-  step: JiraSyncStep,
-  progress: JiraSyncProgress,
-  finished: boolean,
-): 'done' | 'active' | 'pending' {
-  if (finished) return 'done';
-  const order: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'people', 'write-mark'];
-  const current = order.indexOf(progress.step);
-  const index = order.indexOf(step);
-  if (index < current) return 'done';
-  if (index === current) return 'active';
-  return 'pending';
-}
-
-function SyncProgressPanel({
-  progress,
-  finished,
-  failed,
-}: {
-  progress: JiraSyncProgress;
-  finished: boolean;
-  failed: boolean;
-}) {
-  const { t } = useTranslation();
-  const sinceLabel = progress.since ? formatUpdatedAt(progress.since) : null;
-
-  const detailFor = (step: JiraSyncStep, state: 'done' | 'active' | 'pending'): string => {
-    if (state === 'pending') return t('tasks.sync.waiting');
-    if (step === 'read-local') {
-      if (progress.step === 'read-local' && !finished) return t('tasks.sync.readLocalPending');
-      return progress.mode === 'incremental' && sinceLabel
-        ? t('tasks.sync.readLocalIncremental', { time: sinceLabel })
-        : t('tasks.sync.readLocalFull');
-    }
-    if (step === 'fetch') {
-      return progress.mode === 'incremental'
-        ? t('tasks.sync.fetchIncremental', { page: progress.page, count: progress.fetched })
-        : t('tasks.sync.fetchFull', { page: progress.page, count: progress.fetched });
-    }
-    if (step === 'save') {
-      return t('tasks.sync.save', { count: progress.saved });
-    }
-    if (step === 'people') {
-      if (progress.peopleTotal === 0) return t('tasks.sync.peoplePending');
-      return t('tasks.sync.people', {
-        fetched: progress.peopleFetched,
-        total: progress.peopleTotal,
-      });
-    }
-    return t('tasks.sync.writeMark');
-  };
-
-  const summary = failed
-    ? t('tasks.sync.failed')
-    : finished
-      ? t('tasks.sync.complete')
-      : progress.step === 'read-local'
-        ? t('tasks.sync.readLocalPending')
-        : progress.mode === 'incremental' && sinceLabel
-          ? t('tasks.sync.incremental', { time: sinceLabel })
-          : t('tasks.sync.full');
-
-  return (
-    <Stack gap={6}>
-      <Stack gap={2}>
-        <Text weight="medium">{t('tasks.syncTitle')}</Text>
-        <Text size="sm" tone="muted">
-          {summary}
-        </Text>
-      </Stack>
-      <ol className={styles.syncSteps}>
-        {syncSteps.map((step) => {
-          const state = stepState(step, progress, finished && !failed);
-          return (
-            <li key={step} className={cx(styles.syncStep, state === 'done' && styles.syncStepDone)}>
-              <span className={styles.syncMark}>
-                {state === 'active' ? (
-                  <Spinner label={t(syncStepTitleKey[step])} />
-                ) : state === 'done' ? (
-                  <Icon name="check" />
-                ) : (
-                  <StatusDot />
-                )}
-              </span>
-              <div className={styles.syncCopy}>
-                <Text weight="medium">{t(syncStepTitleKey[step])}</Text>
-                <Text size="sm" tone="muted">
-                  {detailFor(step, state)}
-                </Text>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </Stack>
-  );
 }
 
 export function TasksPage() {
@@ -170,8 +55,6 @@ export function TasksPage() {
   const storedReady = Boolean(stored.data) || stored.isError;
   const needsApproval = sync.error instanceof ApiError && sync.error.code === 'PERMISSION_REQUIRED';
   const autoSyncFor = useRef<string | null>(null);
-  const syncFinished = Boolean(sync.progress) && !sync.isPending && sync.isSuccess;
-  const syncFailed = Boolean(sync.progress) && !sync.isPending && sync.isError && !needsApproval;
 
   useEffect(() => {
     if (!connected || !connection || !storedReady) return;
@@ -187,43 +70,7 @@ export function TasksPage() {
 
   return (
     <>
-      <TopBar
-        title={t('home.section.tasks')}
-        actions={
-          connected ? (
-            <>
-              {sync.progress ? (
-                <Popover
-                  trigger={
-                    <IconButton label={t('tasks.sync.open')}>
-                      {sync.isPending ? (
-                        <Spinner label={t('tasks.syncing')} />
-                      ) : syncFailed ? (
-                        <Icon name="alert" />
-                      ) : (
-                        <Icon name="sync" />
-                      )}
-                    </IconButton>
-                  }
-                >
-                  <SyncProgressPanel
-                    progress={sync.progress}
-                    finished={syncFinished}
-                    failed={syncFailed}
-                  />
-                </Popover>
-              ) : null}
-              <Button
-                variant="primary"
-                onClick={() => sync.mutate(needsApproval)}
-                disabled={sync.isPending}
-              >
-                {sync.isPending ? t('tasks.syncing') : t('tasks.refresh')}
-              </Button>
-            </>
-          ) : null
-        }
-      />
+      <TopBar title={t('home.section.tasks')} />
       <AppContent>
         <Page table align="start">
           {jira.isPending || (connected && !storedReady) ? <Spinner /> : null}

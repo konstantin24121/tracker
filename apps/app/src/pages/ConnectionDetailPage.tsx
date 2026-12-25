@@ -16,8 +16,11 @@ import {
   useJiraProjects,
   usePeopleDirectory,
   useStoredJiraIssues,
+  useStoredSourceUsers,
+  useSyncJiraIssues,
   useUpdateConnectionPermissions,
 } from '../connections/useConnections';
+import { SyncProgressTable } from '../connections/SyncProgressTable.js';
 import { personFromJiraUser } from '../people/matchPeople.js';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
@@ -41,6 +44,12 @@ import {
   SourceIcon,
   Spinner,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   Tabs,
   Text,
   TopBar,
@@ -89,7 +98,9 @@ export function ConnectionDetailPage() {
   const myself = useJiraMyself(connection?.id, Boolean(connected && kind.data === 'jira'));
   const projects = useJiraProjects(connection?.id, Boolean(connected && kind.data === 'jira'));
   const storedIssues = useStoredJiraIssues(connection?.id);
+  const storedUsers = useStoredSourceUsers(connection?.id);
   const people = usePeopleDirectory();
+  const sync = useSyncJiraIssues(connection?.id);
   const errorCode = ConnectionErrorCode.safeParse(params.get('connectionError'));
   const [baseUrl, setBaseUrl] = useState('');
   const [email, setEmail] = useState('');
@@ -131,6 +142,30 @@ export function ConnectionDetailPage() {
       { baseUrl: baseUrl.trim(), email: email.trim(), apiToken: apiToken.trim() },
       { onSuccess: () => setApiToken('') },
     );
+  };
+
+  const needsApproval = sync.error instanceof ApiError && sync.error.code === 'PERMISSION_REQUIRED';
+  const issueCount = storedIssues.data?.meta?.issueCount ?? storedIssues.data?.issues.length ?? 0;
+  const userCount = storedUsers.data?.length ?? 0;
+  const lastIssueSync = storedIssues.data?.meta?.syncedAt ?? null;
+  const lastUserSync =
+    storedUsers.data && storedUsers.data.length > 0
+      ? storedUsers.data.reduce(
+          (latest, user) => (user.storedAt > latest ? user.storedAt : latest),
+          storedUsers.data[0]!.storedAt,
+        )
+      : lastIssueSync;
+  const syncFinished = Boolean(sync.progress) && !sync.isPending && sync.isSuccess;
+  const syncFailed = Boolean(sync.progress) && !sync.isPending && sync.isError && !needsApproval;
+
+  const formatSyncedAt = (value: string | null): string => {
+    if (!value) return t('connections.synced.never');
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date);
   };
 
   const tokenError =
@@ -175,6 +210,7 @@ export function ConnectionDetailPage() {
             items={[
               { id: 'overview', label: t('connections.tab.overview') },
               { id: 'permissions', label: t('connections.tab.permissions') },
+              { id: 'synced', label: t('connections.tab.synced') },
             ]}
             value={tab}
             onChange={setTab}
@@ -360,9 +396,6 @@ export function ConnectionDetailPage() {
                         <Button href={connection.baseUrl} target="_blank" rel="noreferrer">
                           {t('connections.openSite')}
                         </Button>
-                        <Button variant="primary" onClick={() => navigate('/tasks')}>
-                          {t('connections.viewTasks')}
-                        </Button>
                       </div>
                       <Button
                         variant="danger"
@@ -375,6 +408,83 @@ export function ConnectionDetailPage() {
                   </div>
                 </Card>
               ) : null}
+            </Stack>
+          ) : null}
+
+          {tab === 'synced' ? (
+            <Stack gap={6}>
+              <Stack direction="row" align="between">
+                <Text tone="muted">{t('connections.synced.hint')}</Text>
+                {connected ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => sync.mutate(needsApproval)}
+                    disabled={sync.isPending}
+                  >
+                    {sync.isPending
+                      ? t('connections.synced.resyncing')
+                      : t('connections.synced.resync')}
+                  </Button>
+                ) : null}
+              </Stack>
+              {!connected ? (
+                <Alert>{t('connections.synced.needConnect')}</Alert>
+              ) : (
+                <Stack gap={5}>
+                  {needsApproval ? (
+                    <Alert>
+                      {t('tasks.needsApproval')}{' '}
+                      <Button size="sm" onClick={() => sync.mutate(true)}>
+                        {t('tasks.approve')}
+                      </Button>
+                    </Alert>
+                  ) : null}
+                  {sync.isError && !needsApproval ? (
+                    <Alert tone="danger">{t('tasks.syncFailed')}</Alert>
+                  ) : null}
+                  {sync.progress ? (
+                    <SyncProgressTable
+                      progress={sync.progress}
+                      finished={syncFinished}
+                      failed={syncFailed}
+                      syncedAt={sync.data?.syncedAt ?? lastIssueSync}
+                    />
+                  ) : null}
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeader>{t('connections.synced.column.data')}</TableHeader>
+                        <TableHeader>{t('connections.synced.column.status')}</TableHeader>
+                        <TableHeader>{t('connections.synced.column.lastSync')}</TableHeader>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell>{t('connections.synced.tasks')}</TableCell>
+                        <TableCell>
+                          <Badge tone={issueCount > 0 ? 'success' : 'neutral'}>
+                            {issueCount > 0
+                              ? t('connections.synced.stored', { count: issueCount })
+                              : t('connections.synced.empty')}
+                          </Badge>
+                        </TableCell>
+                        <TableCell muted>{formatSyncedAt(lastIssueSync)}</TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell>{t('connections.synced.users')}</TableCell>
+                        <TableCell>
+                          <Badge tone={userCount > 0 ? 'success' : 'neutral'}>
+                            {userCount > 0
+                              ? t('connections.synced.stored', { count: userCount })
+                              : t('connections.synced.empty')}
+                          </Badge>
+                        </TableCell>
+                        <TableCell muted>{formatSyncedAt(lastUserSync)}</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                </Stack>
+              )}
             </Stack>
           ) : null}
 

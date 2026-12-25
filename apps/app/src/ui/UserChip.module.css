@@ -3,7 +3,6 @@
   align-items: center;
   gap: var(--space-4);
   width: var(--size-full);
-  flex: var(--flex-1);
   min-width: var(--space-0);
   min-height: var(--size-control-lg);
   padding: var(--space-3) var(--space-4);
@@ -19,25 +18,17 @@
   background: var(--color-surface-hover);
 }
 
-.meta {
-  display: flex;
-  flex-direction: column;
-  min-width: var(--space-0);
-  flex: var(--flex-1);
-}
-
-.name {
+.label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: var(--space-0);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
 }
 
-.email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-faint);
+.chip svg {
+  flex: var(--flex-none);
+  color: var(--color-text-muted);
 }

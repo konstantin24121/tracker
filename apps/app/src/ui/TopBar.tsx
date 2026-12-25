@@ -1,4 +1,9 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { cx } from './cx';
+import { Icon } from './Icon';
+import { IconButton } from './IconButton';
+import { useSidebarUi } from './sidebarUi';
 import styles from './TopBar.module.css';
 
 export function TopBar({
@@ -10,13 +15,56 @@ export function TopBar({
   leading?: ReactNode;
   actions?: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const sidebarUi = useSidebarUi();
+  const sidebarOpen = Boolean(sidebarUi?.open);
+  const sidebarLockedOpen = Boolean(sidebarUi?.open && (!sidebarUi.compact || sidebarUi.pinned));
+  const barRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const nav = navRef.current;
+    if (!bar || !nav) return;
+
+    const sync = () => {
+      const chrome = nav.parentElement;
+      if (!chrome) return;
+      const chromeStyle = getComputedStyle(chrome);
+      const pad =
+        Number.parseFloat(chromeStyle.paddingLeft) + Number.parseFloat(chromeStyle.paddingRight);
+      const border = Number.parseFloat(chromeStyle.borderRightWidth);
+      bar.style.setProperty('--chrome-closed', `${nav.offsetWidth + pad + border}px`);
+    };
+
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [leading, sidebarUi]);
+
   return (
-    <header className={styles.bar}>
-      <div className={styles.actions}>
-        {leading}
-        <h1 className={styles.title}>{title}</h1>
+    <header ref={barRef} className={cx(styles.bar, sidebarOpen && styles.barOpen)}>
+      <div className={styles.chrome}>
+        <div ref={navRef} className={styles.nav}>
+          {sidebarUi ? (
+            <IconButton
+              label={sidebarLockedOpen ? t('home.hideSidebar') : t('home.showSidebar')}
+              aria-expanded={sidebarUi.open}
+              onMouseEnter={sidebarUi.onToggleEnter}
+              onMouseLeave={sidebarUi.onToggleLeave}
+              onClick={sidebarUi.onToggleClick}
+            >
+              <Icon name="panel" />
+            </IconButton>
+          ) : null}
+          {leading}
+        </div>
       </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
+      <div className={styles.pageHead}>
+        <h1 className={styles.title}>{title}</h1>
+        {actions ? <div className={styles.actions}>{actions}</div> : null}
+      </div>
     </header>
   );
 }

@@ -45,7 +45,12 @@ import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { TYPE, argb, createScene, encodeRive } from '../../../../.cursor/skills/rive/rive-writer.mjs';
+import {
+  TYPE,
+  argb,
+  createScene,
+  encodeRive,
+} from '../../../../.cursor/skills/rive/rive-writer.mjs';
 
 const out = resolve(dirname(fileURLToPath(import.meta.url)), '<name>.riv');
 ```

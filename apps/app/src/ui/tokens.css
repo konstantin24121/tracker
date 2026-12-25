@@ -2,7 +2,7 @@
   color-scheme: dark;
 
   --color-bg: #141414;
-  --color-bg-sidebar: #111111;
+  --color-bg-sidebar: #0c0c0c;
   --color-bg-elevated: #1c1c1c;
   --color-surface: #1f1f1f;
   --color-surface-hover: #2a2a2a;
@@ -96,6 +96,7 @@
   --size-content-wide: 880px;
   --size-content-table: 1120px;
   --size-table-min: 720px;
+  --size-sync-status-col: 96px;
   --size-login-max: 440px;
   --size-login-copy: 440px;
   --size-toggle-width: 32px;
@@ -141,10 +142,13 @@
   --letter-spacing-tight: -0.01em;
   --letter-spacing-display: -0.03em;
 
+  --duration-instant: 0ms;
   --duration-fast: 120ms;
   --duration-normal: 180ms;
+  --duration-sidebar: 280ms;
   --duration-spin: 800ms;
   --ease-standard: ease;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-linear: linear;
   --turn-full: 360deg;
 
@@ -156,6 +160,7 @@
   --z-base: 0;
   --z-sticky: 10;
   --z-dropdown: 20;
+  --z-header: 25;
   --z-overlay: 30;
   --z-modal: 40;
 
@@ -177,11 +182,7 @@
 
 @media (max-width: 960px) {
   :root {
-    --layout-direction: column;
-    --size-sidebar: var(--size-full);
-    --layout-sidebar-height: auto;
     --layout-panel-display: none;
-    --layout-shell-height: auto;
     --layout-login-columns: var(--grid-track);
     --layout-login-art: none;
     --font-size-display: 36px;

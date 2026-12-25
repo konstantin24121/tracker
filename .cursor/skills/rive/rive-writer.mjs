@@ -160,7 +160,8 @@ class Writer {
 }
 
 /** Opaque ARGB from '#RRGGBB'; `alpha` is 0..1. */
-export const argb = (hex, alpha = 1) => ((Math.round(alpha * 255) << 24) | parseInt(hex.slice(1), 16)) >>> 0;
+export const argb = (hex, alpha = 1) =>
+  ((Math.round(alpha * 255) << 24) | parseInt(hex.slice(1), 16)) >>> 0;
 
 /**
  * Scene builder: `add` returns the object id used by parentId/objectId; tracks are
@@ -196,10 +197,16 @@ const writeAnimation = (writer, { name, tracks, fps, duration, easeId, loop }) =
     for (const track of objectTracks) {
       writer.object(TYPE.keyedProperty, { propertyKey: PROP[track.property][0] });
       // interpolationType: 0 hold, 1 linear, 2 cubic (with the shared ease interpolator).
-      const trackTiming = track.linear ? { interpolationType: 1 } : { interpolationType: 2, interpolatorId: easeId };
+      const trackTiming = track.linear
+        ? { interpolationType: 1 }
+        : { interpolationType: 2, interpolatorId: easeId };
       for (const [frame, value, mode] of track.keys) {
         const timing =
-          mode === 'hold' ? { interpolationType: 0 } : mode === 'linear' ? { interpolationType: 1 } : trackTiming;
+          mode === 'hold'
+            ? { interpolationType: 0 }
+            : mode === 'linear'
+              ? { interpolationType: 1 }
+              : trackTiming;
         if (track.color) {
           writer.object(TYPE.keyFrameColor, { frame, ...timing, keyValueColor: value });
         } else {
@@ -220,7 +227,17 @@ const writeAnimation = (writer, { name, tracks, fps, duration, easeId, loop }) =
  * `intro: { tracks, duration }` adds a one-shot animation "intro" that the state machine plays first; once it
  * ends, "idle" takes over. The last intro frame should equal the first idle frame.
  */
-export const encodeRive = ({ objects, tracks, fps, duration, easeId, loop = 1, intro, clips, writeMachine }) => {
+export const encodeRive = ({
+  objects,
+  tracks,
+  fps,
+  duration,
+  easeId,
+  loop = 1,
+  intro,
+  clips,
+  writeMachine,
+}) => {
   const writer = new Writer();
   writer.bytes.push(...Buffer.from('RIVE', 'ascii'));
   writer.varuint(7);
@@ -246,7 +263,14 @@ export const encodeRive = ({ objects, tracks, fps, duration, easeId, loop = 1, i
     });
   }
   if (!clips && intro) {
-    writeAnimation(writer, { name: 'intro', tracks: intro.tracks, fps, duration: intro.duration, easeId, loop: 0 });
+    writeAnimation(writer, {
+      name: 'intro',
+      tracks: intro.tracks,
+      fps,
+      duration: intro.duration,
+      easeId,
+      loop: 0,
+    });
   }
 
   if (writeMachine) {

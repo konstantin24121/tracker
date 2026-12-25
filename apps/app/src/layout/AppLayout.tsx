@@ -6,7 +6,6 @@ import { logout } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
 import {
   AppShell,
-  Brand,
   Icon,
   Menu,
   MenuItem,
@@ -77,7 +76,6 @@ export function AppLayout() {
             </Menu>
           }
         >
-          <Brand />
           <SearchField placeholder={t('common.search')} />
           <SidebarSection>
             <NavItem icon="spark" active={section === 'flows'} onClick={() => navigate('/')}>

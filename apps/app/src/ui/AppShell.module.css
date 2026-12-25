@@ -1,4 +1,6 @@
 .shell {
+  --sidebar-inset: var(--space-0);
+
   display: flex;
   flex-direction: var(--layout-direction);
   min-height: var(--size-viewport);
@@ -7,12 +9,49 @@
   color: var(--color-text);
 }
 
+.shellDocked {
+  --sidebar-inset: var(--size-sidebar);
+}
+
+.sidebarSlot {
+  position: fixed;
+  top: var(--size-header);
+  left: var(--space-0);
+  bottom: var(--space-0);
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  width: var(--size-sidebar);
+  transform: translateX(calc(-1 * var(--size-full)));
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--duration-sidebar) var(--ease-out),
+    visibility var(--duration-instant) var(--ease-linear) var(--duration-sidebar);
+}
+
+.sidebarCompact.sidebarOpen {
+  box-shadow: var(--shadow-md);
+}
+
+.sidebarOpen {
+  transform: translateX(var(--space-0));
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform var(--duration-sidebar) var(--ease-out),
+    visibility var(--duration-instant) var(--ease-linear);
+}
+
 .main {
   display: flex;
   flex-direction: column;
   flex: var(--flex-1);
   min-width: var(--space-0);
   min-height: var(--space-0);
+  padding-top: var(--size-header);
+  padding-left: var(--sidebar-inset);
+  transition: padding-left var(--duration-sidebar) var(--ease-out);
 }
 
 .content {

@@ -78,7 +78,6 @@
 }
 
 .permissionSelect {
-  width: auto;
-  min-width: var(--size-menu-min);
+  width: var(--size-menu-min);
   flex: var(--flex-none);
 }
