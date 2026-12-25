@@ -20,6 +20,7 @@ export const ApiRoutes = {
     jiraIssue: (id: string, issueKey: string) => `/api/connections/${id}/jira/issues/${issueKey}`,
     jiraIssues: (id: string) => `/api/connections/${id}/jira/issues`,
     jiraSearch: (id: string) => `/api/connections/${id}/jira/search`,
+    jiraUsers: (id: string) => `/api/connections/${id}/jira/users`,
   },
 } as const;
 

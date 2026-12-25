@@ -1,11 +1,39 @@
 import { z } from 'zod';
-import type { JiraIssue, JiraMyselfResponse, JiraProject } from '@tacker/shared';
+import type { JiraIssue, JiraMyselfResponse, JiraProject, JiraUser } from '@tacker/shared';
 
-const MyselfPayload = z.object({
-  accountId: z.string(),
-  displayName: z.string(),
+const NamedItem = z.object({
+  name: z.string().optional(),
+  key: z.string().optional(),
+});
+
+const UserPayload = z.object({
+  accountId: z.string().optional(),
+  key: z.string().optional(),
+  name: z.string().optional(),
+  displayName: z.string().optional(),
   emailAddress: z.string().optional(),
   timeZone: z.string().optional(),
+  locale: z.string().optional(),
+  active: z.boolean().optional(),
+  accountType: z.string().optional(),
+  avatarUrls: z
+    .object({
+      '48x48': z.string().optional(),
+      '32x32': z.string().optional(),
+      '24x24': z.string().optional(),
+      '16x16': z.string().optional(),
+    })
+    .optional(),
+  groups: z
+    .object({
+      items: z.array(NamedItem).optional(),
+    })
+    .optional(),
+  applicationRoles: z
+    .object({
+      items: z.array(NamedItem).optional(),
+    })
+    .optional(),
 });
 
 const ServerInfoPayload = z.object({
@@ -32,7 +60,8 @@ const IssuePayload = z.object({
     .object({
       summary: z.string().optional(),
       status: z.object({ name: z.string() }).nullable().optional(),
-      assignee: z.object({ displayName: z.string() }).nullable().optional(),
+      assignee: UserPayload.nullable().optional(),
+      reporter: UserPayload.nullable().optional(),
       updated: z.string().optional(),
     })
     .default({}),
@@ -44,7 +73,10 @@ const SearchPayload = z.object({
   isLast: z.boolean().optional(),
 });
 
-const ISSUE_FIELDS = ['summary', 'status', 'assignee', 'updated'] as const;
+const ISSUE_FIELDS = ['summary', 'status', 'assignee', 'reporter', 'updated'] as const;
+const USER_EXPAND = 'groups,applicationRoles';
+const USER_FETCH_CONCURRENCY = 4;
+export const JIRA_USERS_BATCH_LIMIT = 50;
 const SEARCH_PAGE_SIZE = 100;
 const ALL_ACCESSIBLE_ISSUES_JQL = 'created >= "1970-01-01" ORDER BY updated DESC';
 /** Перекрытие курсора: JQL и часы Jira не гарантируют ту же миллисекунду, что метка синка. */
@@ -67,13 +99,51 @@ function issueUrl(baseUrl: string, key: string): string {
   return new URL(`/browse/${key}`, baseUrl).toString();
 }
 
+function jiraProfileUrl(baseUrl: string, externalId: string): string {
+  return new URL(`/jira/people/${encodeURIComponent(externalId)}`, baseUrl).toString();
+}
+
+function namedValues(items: z.infer<typeof NamedItem>[] | undefined): string[] {
+  if (!items) return [];
+  return items
+    .map((item) => item.name ?? item.key ?? '')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+function toJiraUser(baseUrl: string, payload: z.infer<typeof UserPayload>): JiraUser | null {
+  const accountId = payload.accountId ?? payload.key ?? payload.name;
+  if (!accountId) return null;
+  const avatarUrl =
+    payload.avatarUrls?.['48x48'] ??
+    payload.avatarUrls?.['32x32'] ??
+    payload.avatarUrls?.['24x24'] ??
+    payload.avatarUrls?.['16x16'] ??
+    null;
+  return {
+    accountId,
+    displayName: payload.displayName?.trim() || payload.name || accountId,
+    emailAddress: payload.emailAddress?.trim() || null,
+    username: payload.name?.trim() || payload.key?.trim() || null,
+    avatarUrl,
+    profileUrl: jiraProfileUrl(baseUrl, accountId),
+    timeZone: payload.timeZone ?? null,
+    locale: payload.locale ?? null,
+    active: payload.active ?? null,
+    accountType: payload.accountType ?? null,
+    groups: namedValues(payload.groups?.items),
+    applicationRoles: namedValues(payload.applicationRoles?.items),
+  };
+}
+
 function toIssue(baseUrl: string, payload: z.infer<typeof IssuePayload>): JiraIssue {
   return {
     id: payload.id,
     key: payload.key,
     summary: payload.fields.summary ?? payload.key,
     status: payload.fields.status?.name ?? null,
-    assignee: payload.fields.assignee?.displayName ?? null,
+    assignee: payload.fields.assignee ? toJiraUser(baseUrl, payload.fields.assignee) : null,
+    reporter: payload.fields.reporter ? toJiraUser(baseUrl, payload.fields.reporter) : null,
     updatedAt: payload.fields.updated ?? null,
     url: issueUrl(baseUrl, payload.key),
   };
@@ -131,14 +201,80 @@ async function jiraRequest(
   throw new JiraApiError(429, 'Jira API превысил лимит запросов');
 }
 
+async function fetchJiraUserPayload(session: JiraSession, path: string): Promise<unknown> {
+  try {
+    return await jiraRequest(
+      session,
+      `${path}${path.includes('?') ? '&' : '?'}expand=${USER_EXPAND}`,
+    );
+  } catch (error) {
+    if (error instanceof JiraApiError && (error.status === 400 || error.status === 403)) {
+      return jiraRequest(session, path);
+    }
+    throw error;
+  }
+}
+
 export async function fetchJiraMyself(session: JiraSession): Promise<JiraMyselfResponse> {
-  const payload = MyselfPayload.parse(await jiraRequest(session, '/rest/api/3/myself'));
-  return {
-    accountId: payload.accountId,
-    displayName: payload.displayName,
-    emailAddress: payload.emailAddress ?? null,
-    timeZone: payload.timeZone ?? null,
-  };
+  const payload = UserPayload.parse(await fetchJiraUserPayload(session, '/rest/api/3/myself'));
+  const user = toJiraUser(session.baseUrl, payload);
+  if (!user) {
+    throw new JiraApiError(502, 'Jira не вернула идентификатор текущего пользователя');
+  }
+  return user;
+}
+
+export async function fetchJiraUser(
+  session: JiraSession,
+  accountId: string,
+): Promise<JiraUser | null> {
+  try {
+    const payload = UserPayload.parse(
+      await fetchJiraUserPayload(
+        session,
+        `/rest/api/3/user?accountId=${encodeURIComponent(accountId)}`,
+      ),
+    );
+    return toJiraUser(session.baseUrl, payload);
+  } catch (error) {
+    if (error instanceof JiraApiError && (error.status === 404 || error.status === 403)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  mapper: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await mapper(items[index]!);
+    }
+  }
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+export async function fetchJiraUsers(
+  session: JiraSession,
+  accountIds: string[],
+): Promise<JiraUser[]> {
+  const unique = [...new Set(accountIds.map((id) => id.trim()).filter(Boolean))].slice(
+    0,
+    JIRA_USERS_BATCH_LIMIT,
+  );
+  const users = await mapPool(unique, USER_FETCH_CONCURRENCY, (accountId) =>
+    fetchJiraUser(session, accountId),
+  );
+  return users.filter((user): user is JiraUser => user !== null);
 }
 
 export async function fetchJiraServerInfo(

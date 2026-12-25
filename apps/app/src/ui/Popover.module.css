@@ -8,11 +8,11 @@
 }
 
 .panel {
-  position: absolute;
-  top: calc(var(--size-full) + var(--space-3));
-  right: var(--space-0);
+  position: fixed;
   z-index: var(--z-dropdown);
   width: var(--size-popover);
+  max-height: var(--size-popover-max-height);
+  overflow: auto;
   padding: var(--space-7);
   border: var(--size-border) solid var(--color-border);
   border-radius: var(--radius-xl);

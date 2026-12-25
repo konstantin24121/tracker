@@ -14,9 +14,11 @@ import {
   useDisconnectConnection,
   useJiraMyself,
   useJiraProjects,
+  usePeopleDirectory,
   useStoredJiraIssues,
   useUpdateConnectionPermissions,
 } from '../connections/useConnections';
+import { personFromJiraUser } from '../people/matchPeople.js';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
   Alert,
@@ -34,6 +36,7 @@ import {
   IconButton,
   Input,
   Page,
+  PersonAvatar,
   Select,
   SourceIcon,
   Spinner,
@@ -58,6 +61,7 @@ const operationTitleKey: Record<string, DictionaryKey> = {
   'jira.getIssue': 'connections.operation.jiraGetIssue',
   'jira.searchIssues': 'connections.operation.jiraSearchIssues',
   'jira.listIssues': 'connections.operation.jiraListIssues',
+  'jira.listUsers': 'connections.operation.jiraListUsers',
 };
 
 const operationHintKey: Record<string, DictionaryKey> = {
@@ -66,6 +70,7 @@ const operationHintKey: Record<string, DictionaryKey> = {
   'jira.getIssue': 'connections.operation.jiraGetIssueHint',
   'jira.searchIssues': 'connections.operation.jiraSearchIssuesHint',
   'jira.listIssues': 'connections.operation.jiraListIssuesHint',
+  'jira.listUsers': 'connections.operation.jiraListUsersHint',
 };
 
 export function ConnectionDetailPage() {
@@ -84,6 +89,7 @@ export function ConnectionDetailPage() {
   const myself = useJiraMyself(connection?.id, Boolean(connected && kind.data === 'jira'));
   const projects = useJiraProjects(connection?.id, Boolean(connected && kind.data === 'jira'));
   const storedIssues = useStoredJiraIssues(connection?.id);
+  const people = usePeopleDirectory();
   const errorCode = ConnectionErrorCode.safeParse(params.get('connectionError'));
   const [baseUrl, setBaseUrl] = useState('');
   const [email, setEmail] = useState('');
@@ -275,9 +281,16 @@ export function ConnectionDetailPage() {
                       </Badge>
                     </div>
 
-                    {myself.data ? (
+                    {myself.data && connection ? (
                       <div className={styles.accountIdentity}>
-                        <Avatar name={myself.data.displayName} />
+                        <PersonAvatar
+                          size="md"
+                          person={personFromJiraUser(
+                            connection.id,
+                            myself.data,
+                            people.data?.byIdentity ?? new Map(),
+                          )}
+                        />
                         <div className={styles.accountCopy}>
                           <Text weight="medium">{myself.data.displayName}</Text>
                           <Text size="sm" tone="muted">

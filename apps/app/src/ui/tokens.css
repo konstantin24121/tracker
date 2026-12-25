@@ -52,6 +52,12 @@
   --color-brand-mark: #ffffff;
   --color-jira: #2684ff;
   --color-jira-deep: #0052cc;
+  --color-gitlab: #fc6d26;
+  --color-gitlab-deep: #e24329;
+  --color-slack-blue: #36c5f0;
+  --color-slack-green: #2eb67d;
+  --color-slack-yellow: #ecb22e;
+  --color-slack-red: #e01e5a;
 
   --space-0: 0;
   --space-px: 1px;
@@ -77,6 +83,7 @@
   --size-source-mark-lg: 40px;
   --size-avatar-sm: 24px;
   --size-avatar-md: 32px;
+  --size-avatar-lg: 48px;
   --size-control-sm: 28px;
   --size-control-md: 32px;
   --size-control-lg: 40px;
@@ -100,6 +107,7 @@
   --size-focus-ring: 2px;
   --size-menu-min: 180px;
   --size-popover: 360px;
+  --size-popover-max-height: 480px;
   --size-dialog-width: 880px;
   --size-dialog-height: 640px;
   --size-dialog-nav: 220px;

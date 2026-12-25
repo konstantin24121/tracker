@@ -69,6 +69,7 @@ export const dictionaryEn = {
   'tasks.sync.step.readLocal': 'Read last sync mark',
   'tasks.sync.step.fetch': 'Fetch issues from Jira',
   'tasks.sync.step.save': 'Update local database',
+  'tasks.sync.step.people': 'Update local people',
   'tasks.sync.step.writeMark': 'Save sync mark',
   'tasks.sync.readLocalPending': 'Looking up the last successful sync in this browser.',
   'tasks.sync.readLocalFull': 'No mark found. Pulling the full accessible list.',
@@ -76,6 +77,9 @@ export const dictionaryEn = {
   'tasks.sync.fetchFull': 'Full pull · page {{page}} · {{count}} issues received',
   'tasks.sync.fetchIncremental': 'Changed issues · page {{page}} · {{count}} received',
   'tasks.sync.save': '{{count}} issues written to this browser',
+  'tasks.sync.people': '{{fetched}} of {{total}} people profiles stored in this browser',
+  'tasks.sync.peoplePending':
+    'Collecting people from issues and matching them by email and nickname.',
   'tasks.sync.writeMark': 'Storing the time of this sync.',
   'tasks.sync.waiting': 'Waiting',
   'tasks.sync.state.active': 'In progress',
@@ -173,7 +177,20 @@ export const dictionaryEn = {
   'connections.operation.jiraListIssues': 'List accessible issues',
   'connections.operation.jiraListIssuesHint':
     'Read accessible Jira issues, including only those changed since the last sync.',
+  'connections.operation.jiraListUsers': 'Read Jira people',
+  'connections.operation.jiraListUsersHint':
+    'Read Jira user profiles so Tacker can keep a local people directory and match the same person across sources.',
   'connections.operation.unknown': 'Operation',
+
+  'people.openCard': 'Open {{name}}',
+  'people.openProfile': 'Open profile in {{source}}',
+  'people.fact.email': 'Email',
+  'people.fact.username': 'Username',
+  'people.fact.timezone': 'Time zone',
+  'people.fact.locale': 'Locale',
+  'people.fact.groups': 'Groups',
+  'people.fact.roles': 'Roles',
+  'people.fact.sources': 'Found in',
   'connections.error.oauth_denied': 'Jira connection was cancelled.',
   'connections.error.oauth_state_mismatch': 'The Jira connection session has expired. Try again.',
   'connections.error.oauth_exchange_failed': 'Atlassian did not confirm the connection. Try again.',

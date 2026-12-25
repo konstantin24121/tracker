@@ -42,3 +42,27 @@
 .jiraDeep {
   fill: var(--color-jira-deep);
 }
+
+.gitlab {
+  fill: var(--color-gitlab);
+}
+
+.gitlabDeep {
+  fill: var(--color-gitlab-deep);
+}
+
+.slackBlue {
+  fill: var(--color-slack-blue);
+}
+
+.slackGreen {
+  fill: var(--color-slack-green);
+}
+
+.slackYellow {
+  fill: var(--color-slack-yellow);
+}
+
+.slackRed {
+  fill: var(--color-slack-red);
+}

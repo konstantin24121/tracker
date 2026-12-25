@@ -22,6 +22,12 @@
   font-size: var(--font-size-sm);
 }
 
+.lg {
+  width: var(--size-avatar-lg);
+  height: var(--size-avatar-lg);
+  font-size: var(--font-size-lg);
+}
+
 .image {
   width: var(--size-full);
   height: var(--size-full);

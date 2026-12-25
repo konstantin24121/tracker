@@ -12,12 +12,20 @@ import {
   type SourceKind,
 } from '@tacker/shared';
 import { apiRequest } from '../api/client';
-import { clearStoredJiraIssues, readJiraSyncMeta, readStoredJiraIssues } from '../storage/localDb';
+import { indexPeopleByIdentity, matchPeople } from '../people/matchPeople.js';
+import {
+  clearStoredJiraIssues,
+  jiraUserToSourceUser,
+  readJiraSyncMeta,
+  readStoredJiraIssues,
+  readStoredSourceUsers,
+} from '../storage/localDb';
 import { syncJiraIssues, type JiraSyncProgress } from './syncJiraIssues.js';
 
 export const connectionsQueryKey = ['connections'] as const;
 export const jiraIssuesQueryKey = (connectionId: string | undefined) =>
   ['local', 'jira-issues', connectionId] as const;
+export const peopleQueryKey = ['local', 'people'] as const;
 
 export function useConnectionsCatalog() {
   return useQuery({
@@ -63,6 +71,7 @@ export function useDisconnectConnection(connectionId: string | undefined) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: connectionsQueryKey });
       queryClient.invalidateQueries({ queryKey: ['local', 'jira-issues'] });
+      queryClient.invalidateQueries({ queryKey: peopleQueryKey });
     },
   });
 }
@@ -111,6 +120,28 @@ export function useStoredJiraIssues(connectionId: string | undefined) {
   });
 }
 
+export function usePeopleDirectory() {
+  return useQuery({
+    queryKey: peopleQueryKey,
+    queryFn: async () => {
+      const stored = await readStoredSourceUsers();
+      const fallback = new Map<string, ReturnType<typeof jiraUserToSourceUser>>();
+      if (stored.length === 0) {
+        for (const issue of await readStoredJiraIssues()) {
+          for (const user of [issue.assignee, issue.reporter]) {
+            if (!user || user.accountId.startsWith('legacy:')) continue;
+            const sourceUser = jiraUserToSourceUser(issue.connectionId, user);
+            fallback.set(`${sourceUser.connectionId}:${sourceUser.externalId}`, sourceUser);
+          }
+        }
+      }
+      const users = stored.length > 0 ? stored : [...fallback.values()];
+      const people = matchPeople(users);
+      return { people, byIdentity: indexPeopleByIdentity(people) };
+    },
+  });
+}
+
 export function useSyncJiraIssues(connectionId: string | undefined) {
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<JiraSyncProgress | null>(null);
@@ -123,10 +154,14 @@ export function useSyncJiraIssues(connectionId: string | undefined) {
         onProgress: setProgress,
         onPageSaved: () => {
           void queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) });
+          void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
         },
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: jiraIssuesQueryKey(connectionId) });
+      void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+    },
   });
   return { ...mutation, progress };
 }

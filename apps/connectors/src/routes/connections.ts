@@ -7,6 +7,7 @@ import {
   ConnectJiraTokenBody,
   JiraIssuesQuery,
   JiraSearchQuery,
+  JiraUsersQuery,
   UpdateConnectionPermissionsBody,
   defaultPermissions,
   type ConnectionErrorCode,
@@ -17,6 +18,7 @@ import {
   type JiraMyselfResponse,
   type JiraProjectsResponse,
   type JiraSearchResponse,
+  type JiraUsersResponse,
 } from '@tacker/shared';
 import { readInternalIdentity, sendError } from '@tacker/service-kit';
 import type { ConnectorsConfig } from '../config.js';
@@ -28,6 +30,7 @@ import {
   fetchJiraMyself,
   fetchJiraProjects,
   fetchJiraServerInfo,
+  fetchJiraUsers,
   listJiraIssuesPage,
   normalizeJiraBaseUrl,
   searchJiraIssues,
@@ -408,6 +411,27 @@ export async function connectionRoutes(
         nextPageToken: query.nextPageToken,
       });
       const body: JiraIssuesResponse = result;
+      return body;
+    } catch (error) {
+      return handleJiraError(request, reply, connections, access.doc._id, error);
+    }
+  });
+
+  app.get('/connections/:id/jira/users', async (request, reply) => {
+    const query = JiraUsersQuery.parse(request.query);
+    const access = await withJiraAccess(request, reply, 'jira.listUsers', query.approved ?? false);
+    if (!access) return;
+    const accountIds = query.accountIds
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (accountIds.length === 0) {
+      return sendError(reply, 400, 'VALIDATION_FAILED', 'Нужен хотя бы один accountId');
+    }
+    try {
+      const body: JiraUsersResponse = {
+        users: await fetchJiraUsers(access.session, accountIds),
+      };
       return body;
     } catch (error) {
       return handleJiraError(request, reply, connections, access.doc._id, error);

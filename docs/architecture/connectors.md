@@ -21,8 +21,8 @@
 | Авторизация (позже) | Server/DC: Personal Access Token                                                                                                                      |
 | Callback            | `${PUBLIC_URL}/api/connections/jira/oauth/callback`                                                                                                   |
 | Подключение токеном | `POST /api/connections/jira/token` `{ baseUrl, email, apiToken }`                                                                                     |
-| Публичные пути      | `GET /api/connections/:id/jira/myself`, `/projects`, `/issues`, `/issues/:issueKey`, `/search?jql=`                                                   |
-| Ключевые методы     | `GET /rest/api/3/myself`, `/project/search`, `/search/jql`, `/issue/{key}`                                                                            |
+| Публичные пути      | `GET /api/connections/:id/jira/myself`, `/projects`, `/issues`, `/issues/:issueKey`, `/search?jql=`, `/users?accountIds=`                             |
+| Ключевые методы     | `GET /rest/api/3/myself`, `/project/search`, `/search/jql`, `/issue/{key}`, `/user?accountId=`                                                        |
 | Список задач        | `GET /issues?updatedSince=&nextPageToken=` → одна страница `POST /rest/api/3/search/jql`. Без метки — полный список; с меткой — `updated >=` epoch мс |
 | Лимиты              | Cloud — адаптивные, ориентироваться на `Retry-After`                                                                                                  |
 

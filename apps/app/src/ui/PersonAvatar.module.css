@@ -1,0 +1,32 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: var(--size-full);
+  padding: var(--space-0);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-transparent);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  background: var(--color-surface-hover);
+}
+
+.trigger:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+.withName {
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-md);
+}

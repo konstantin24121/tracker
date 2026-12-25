@@ -5,9 +5,11 @@ import { ApiError } from '../api/client';
 import type { JiraSyncProgress, JiraSyncStep } from '../connections/syncJiraIssues.js';
 import {
   useConnectionKind,
+  usePeopleDirectory,
   useStoredJiraIssues,
   useSyncJiraIssues,
 } from '../connections/useConnections';
+import { personFromJiraUser } from '../people/matchPeople.js';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
   Alert,
@@ -18,6 +20,7 @@ import {
   Icon,
   IconButton,
   Page,
+  PersonAvatar,
   Popover,
   SourceIcon,
   Spinner,
@@ -35,12 +38,13 @@ import {
 } from '../ui';
 import styles from './TasksPage.module.css';
 
-const syncSteps: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'write-mark'];
+const syncSteps: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'people', 'write-mark'];
 
 const syncStepTitleKey: Record<JiraSyncStep, DictionaryKey> = {
   'read-local': 'tasks.sync.step.readLocal',
   fetch: 'tasks.sync.step.fetch',
   save: 'tasks.sync.step.save',
+  people: 'tasks.sync.step.people',
   'write-mark': 'tasks.sync.step.writeMark',
 };
 
@@ -60,19 +64,11 @@ function stepState(
   finished: boolean,
 ): 'done' | 'active' | 'pending' {
   if (finished) return 'done';
-  if (progress.step === 'write-mark') {
-    return step === 'write-mark' ? 'active' : 'done';
-  }
-  if (step === 'read-local') {
-    return progress.step === 'read-local' ? 'active' : 'done';
-  }
-  if (step === 'fetch') {
-    return progress.step === 'read-local' ? 'pending' : 'active';
-  }
-  if (step === 'save') {
-    if (progress.saved === 0 && progress.step !== 'save') return 'pending';
-    return 'active';
-  }
+  const order: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'people', 'write-mark'];
+  const current = order.indexOf(progress.step);
+  const index = order.indexOf(step);
+  if (index < current) return 'done';
+  if (index === current) return 'active';
   return 'pending';
 }
 
@@ -103,6 +99,13 @@ function SyncProgressPanel({
     }
     if (step === 'save') {
       return t('tasks.sync.save', { count: progress.saved });
+    }
+    if (step === 'people') {
+      if (progress.peopleTotal === 0) return t('tasks.sync.peoplePending');
+      return t('tasks.sync.people', {
+        fetched: progress.peopleFetched,
+        total: progress.peopleTotal,
+      });
     }
     return t('tasks.sync.writeMark');
   };
@@ -160,6 +163,7 @@ export function TasksPage() {
   const connection = jira.item?.connection ?? null;
   const connected = connection?.status === 'active';
   const stored = useStoredJiraIssues(connection?.id);
+  const people = usePeopleDirectory();
   const sync = useSyncJiraIssues(connection?.id);
   const issues = stored.data?.issues ?? [];
   const meta = stored.data?.meta ?? null;
@@ -290,7 +294,20 @@ export function TasksPage() {
                         </TableCell>
                         <TableCell>{issue.summary}</TableCell>
                         <TableCell muted>{issue.status ?? t('common.none')}</TableCell>
-                        <TableCell muted>{issue.assignee ?? t('common.none')}</TableCell>
+                        <TableCell>
+                          {issue.assignee && connection ? (
+                            <PersonAvatar
+                              showName
+                              person={personFromJiraUser(
+                                connection.id,
+                                issue.assignee,
+                                people.data?.byIdentity ?? new Map(),
+                              )}
+                            />
+                          ) : (
+                            t('common.none')
+                          )}
+                        </TableCell>
                         <TableCell muted>{formatUpdatedAt(issue.updatedAt)}</TableCell>
                       </TableRow>
                     ))}

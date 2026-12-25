@@ -1,5 +1,6 @@
 // Черновик доменной модели. Описание сущностей: docs/product/domain-model.md
 export * from './source.js';
+export * from './person.js';
 export * from './flow.js';
 export * from './work-item.js';
 export * from './script.js';

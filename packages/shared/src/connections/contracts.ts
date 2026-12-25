@@ -58,13 +58,25 @@ export const ConnectionErrorCode = z.enum([
 ]);
 export type ConnectionErrorCode = z.infer<typeof ConnectionErrorCode>;
 
-export const JiraMyselfResponse = z.object({
+/** Профиль пользователя Jira: поля, которые отдаёт REST и которые кладём в локальную базу. */
+export const JiraUser = z.object({
   accountId: z.string(),
   displayName: z.string(),
   emailAddress: z.string().nullable(),
+  username: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  profileUrl: z.string().nullable(),
   timeZone: z.string().nullable(),
+  locale: z.string().nullable(),
+  active: z.boolean().nullable(),
+  accountType: z.string().nullable(),
+  groups: z.array(z.string()),
+  applicationRoles: z.array(z.string()),
 });
-export type JiraMyselfResponse = z.infer<typeof JiraMyselfResponse>;
+export type JiraUser = z.infer<typeof JiraUser>;
+
+export const JiraMyselfResponse = JiraUser;
+export type JiraMyselfResponse = JiraUser;
 
 export const JiraProject = z.object({
   id: z.string(),
@@ -83,7 +95,8 @@ export const JiraIssue = z.object({
   key: z.string(),
   summary: z.string(),
   status: z.string().nullable(),
-  assignee: z.string().nullable(),
+  assignee: JiraUser.nullable(),
+  reporter: JiraUser.nullable(),
   updatedAt: z.string().nullable(),
   url: z.url().nullable(),
 });
@@ -132,3 +145,17 @@ export const ConnectionApiQuery = z.object({
     .transform((value) => value === 'true'),
 });
 export type ConnectionApiQuery = z.infer<typeof ConnectionApiQuery>;
+
+export const JiraUsersQuery = z.object({
+  approved: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((value) => value === 'true'),
+  accountIds: z.string().min(1),
+});
+export type JiraUsersQuery = z.infer<typeof JiraUsersQuery>;
+
+export const JiraUsersResponse = z.object({
+  users: z.array(JiraUser),
+});
+export type JiraUsersResponse = z.infer<typeof JiraUsersResponse>;
