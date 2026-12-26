@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { SourceKind } from '@tacker/shared';
 import { Icon } from './Icon';
 import { SourceIcon } from './SourceIcon';
+import { Text } from './Text';
 import styles from './ConnectionRow.module.css';
 
 export function ConnectionRow({
@@ -23,9 +24,15 @@ export function ConnectionRow({
     <button type="button" className={styles.row} onClick={onClick}>
       <SourceIcon kind={kind} />
       <span className={styles.copy}>
-        <span className={styles.title}>{title}</span>
-        <span className={styles.meta}>{meta}</span>
-        <span className={styles.description}>{description}</span>
+        <Text as="span" weight="medium">
+          {title}
+        </Text>
+        <Text as="span" size="sm" tone="muted">
+          {meta}
+        </Text>
+        <Text as="span" size="sm" tone="muted">
+          {description}
+        </Text>
       </span>
       <span className={styles.trailing}>
         {status}

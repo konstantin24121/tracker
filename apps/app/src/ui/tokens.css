@@ -134,11 +134,13 @@
   --font-size-xl: 18px;
   --font-size-2xl: 22px;
   --font-size-display: 48px;
+  --font-size-display-compact: 36px;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --line-height-tight: 1.25;
   --line-height-normal: 1.45;
+  --letter-spacing-normal: normal;
   --letter-spacing-tight: -0.01em;
   --letter-spacing-display: -0.03em;
 
@@ -168,6 +170,7 @@
   --opacity-muted: 0.7;
   --opacity-full: 1;
   --flex-none: 0 0 auto;
+  --flex-auto: 0 1 auto;
   --flex-1: 1 1 auto;
   --grid-fr: 1fr;
   --grid-track: minmax(0, 1fr);
@@ -185,7 +188,7 @@
     --layout-panel-display: none;
     --layout-login-columns: var(--grid-track);
     --layout-login-art: none;
-    --font-size-display: 36px;
+    --font-size-display: var(--font-size-display-compact);
   }
 }
 

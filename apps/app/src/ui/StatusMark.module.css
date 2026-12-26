@@ -1,0 +1,17 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+  overflow: hidden;
+  color: var(--color-text-faint);
+}
+
+.done {
+  color: var(--color-success);
+}
+
+.failed {
+  color: var(--color-danger);
+}

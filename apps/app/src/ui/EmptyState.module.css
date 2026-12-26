@@ -20,13 +20,10 @@
 }
 
 .title {
-  margin: var(--space-0);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-normal);
+  line-height: var(--line-height-normal);
 }
 
 .description {
-  margin: var(--space-0);
   max-width: var(--size-content-max);
-  color: var(--color-text-muted);
 }

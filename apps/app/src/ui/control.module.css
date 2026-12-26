@@ -1,0 +1,25 @@
+.control {
+  width: var(--size-full);
+  min-height: var(--size-control-md);
+  padding: var(--space-0) var(--space-6);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-input);
+  color: var(--color-text);
+  outline: none;
+}
+
+.control:hover {
+  border-color: var(--color-border-strong);
+}
+
+.control:focus,
+.control:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+.control:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

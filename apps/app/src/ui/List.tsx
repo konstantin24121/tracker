@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cx } from './cx';
+import { Text } from './Text';
 import styles from './List.module.css';
 
 export function List({ children }: { children: ReactNode }) {
@@ -25,8 +26,12 @@ export function ListItem({
     <>
       {leading}
       <div className={styles.body}>
-        <p className={styles.title}>{title}</p>
-        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+        <Text>{title}</Text>
+        {subtitle ? (
+          <Text size="sm" tone="muted">
+            {subtitle}
+          </Text>
+        ) : null}
       </div>
       {trailing}
     </>

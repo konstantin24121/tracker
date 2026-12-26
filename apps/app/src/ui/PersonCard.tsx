@@ -2,9 +2,9 @@ import type { Person, SourceKind } from '@tacker/shared';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from './Avatar';
 import { Fact, FactList } from './FactList';
+import { Identity } from './Identity';
 import { SourceIcon } from './SourceIcon';
 import { Stack } from './Stack';
-import { Text } from './Text';
 import styles from './PersonCard.module.css';
 
 const sourceNameKey: Record<SourceKind, 'source.jira' | 'source.gitlab' | 'source.slack'> = {
@@ -26,21 +26,11 @@ export function PersonCard({ person }: { person: Person }) {
 
   return (
     <Stack gap={6}>
-      <div className={styles.header}>
-        <Avatar name={person.displayName} src={person.avatarUrl} size="lg" />
-        <div className={styles.copy}>
-          <Text weight="medium">{person.displayName}</Text>
-          {person.emails[0] ? (
-            <Text size="sm" tone="muted">
-              {person.emails[0]}
-            </Text>
-          ) : person.usernames[0] ? (
-            <Text size="sm" tone="muted">
-              @{person.usernames[0]}
-            </Text>
-          ) : null}
-        </div>
-      </div>
+      <Identity
+        leading={<Avatar name={person.displayName} src={person.avatarUrl} size="lg" />}
+        title={person.displayName}
+        subtitle={person.emails[0] ?? (person.usernames[0] ? `@${person.usernames[0]}` : undefined)}
+      />
 
       <div className={styles.sources}>
         {person.identities.map((identity) => {

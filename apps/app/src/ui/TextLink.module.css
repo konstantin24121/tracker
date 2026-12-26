@@ -1,4 +1,4 @@
-.key {
+.link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
@@ -7,6 +7,10 @@
   font-weight: var(--font-weight-medium);
 }
 
-.key:hover {
+.link:hover {
   color: var(--color-accent);
+}
+
+.regular {
+  font-weight: var(--font-weight-regular);
 }

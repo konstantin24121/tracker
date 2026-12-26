@@ -1,0 +1,7 @@
+.row {
+  width: var(--size-full);
+}
+
+.trailing {
+  flex: var(--flex-none);
+}

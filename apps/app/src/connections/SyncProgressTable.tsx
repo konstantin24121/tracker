@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
+import { formatDateTime } from '../formatDateTime.js';
 import {
-  Icon,
-  Spinner,
   Stack,
-  StatusDot,
+  StatusMark,
   Table,
   TableBody,
   TableCell,
@@ -12,7 +11,6 @@ import {
   TableHeader,
   TableRow,
   Text,
-  cx,
 } from '../ui';
 import type { JiraSyncProgress, JiraSyncStep } from './syncJiraIssues.js';
 import styles from './SyncProgressTable.module.css';
@@ -26,16 +24,6 @@ const syncStepTitleKey: Record<JiraSyncStep, DictionaryKey> = {
   people: 'connections.sync.step.people',
   'write-mark': 'connections.sync.step.writeMark',
 };
-
-function formatUpdatedAt(value: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
 
 function stepState(
   step: JiraSyncStep,
@@ -63,13 +51,17 @@ export function SyncProgressTable({
   syncedAt: string | null;
 }) {
   const { t } = useTranslation();
-  const sinceLabel = progress.since ? formatUpdatedAt(progress.since) : null;
-  const syncedLabel = syncedAt ? formatUpdatedAt(syncedAt) : null;
+  const sinceLabel = progress.since ? formatDateTime(progress.since) : null;
+  const syncedLabel = syncedAt ? formatDateTime(syncedAt) : null;
 
-  const detailFor = (step: JiraSyncStep, state: 'done' | 'active' | 'pending' | 'failed'): string => {
+  const detailFor = (
+    step: JiraSyncStep,
+    state: 'done' | 'active' | 'pending' | 'failed',
+  ): string => {
     if (state === 'pending') return t('connections.sync.waiting');
     if (step === 'read-local') {
-      if (progress.step === 'read-local' && !finished) return t('connections.sync.readLocalPending');
+      if (progress.step === 'read-local' && !finished)
+        return t('connections.sync.readLocalPending');
       return progress.mode === 'incremental' && sinceLabel
         ? t('connections.sync.readLocalIncremental', { time: sinceLabel })
         : t('connections.sync.readLocalFull');
@@ -90,6 +82,13 @@ export function SyncProgressTable({
       });
     }
     return t('connections.sync.writeMark');
+  };
+
+  const stateLabel = (state: 'done' | 'active' | 'pending' | 'failed'): string => {
+    if (state === 'active') return t('connections.sync.state.active');
+    if (state === 'done') return t('connections.sync.state.done');
+    if (state === 'failed') return t('connections.sync.failed');
+    return t('connections.sync.state.pending');
   };
 
   const summary = failed
@@ -134,32 +133,7 @@ export function SyncProgressTable({
                 </TableCell>
                 <TableCell className={styles.status}>
                   <span className={styles.cellInner}>
-                    <span
-                      className={cx(
-                        styles.mark,
-                        state === 'done' && styles.markDone,
-                        state === 'failed' && styles.markFailed,
-                      )}
-                      title={
-                        state === 'active'
-                          ? t('connections.sync.state.active')
-                          : state === 'done'
-                            ? t('connections.sync.state.done')
-                            : state === 'failed'
-                              ? t('connections.sync.failed')
-                              : t('connections.sync.state.pending')
-                      }
-                    >
-                      {state === 'active' ? (
-                        <Spinner label={t(syncStepTitleKey[step])} />
-                      ) : state === 'done' ? (
-                        <Icon name="check" size="lg" />
-                      ) : state === 'failed' ? (
-                        <Icon name="alert" size="lg" />
-                      ) : (
-                        <StatusDot />
-                      )}
-                    </span>
+                    <StatusMark state={state} label={stateLabel(state)} />
                   </span>
                 </TableCell>
                 <TableCell muted className={styles.detail}>

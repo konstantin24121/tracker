@@ -20,7 +20,9 @@ import {
   useSyncJiraIssues,
   useUpdateConnectionPermissions,
 } from '../connections/useConnections';
+import { NeedsApprovalAlert } from '../connections/NeedsApprovalAlert.js';
 import { SyncProgressTable } from '../connections/SyncProgressTable.js';
+import { formatDateTime } from '../formatDateTime.js';
 import { personFromJiraUser } from '../people/matchPeople.js';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
 import {
@@ -35,14 +37,17 @@ import {
   FactList,
   Field,
   Heading,
+  Hero,
   Icon,
   IconButton,
+  Identity,
   Input,
   Page,
   PersonAvatar,
   Select,
   SourceIcon,
   Spinner,
+  SplitRow,
   Stack,
   Table,
   TableBody,
@@ -52,6 +57,7 @@ import {
   TableRow,
   Tabs,
   Text,
+  TextLink,
   TopBar,
 } from '../ui';
 import styles from './ConnectionDetailPage.module.css';
@@ -158,15 +164,8 @@ export function ConnectionDetailPage() {
   const syncFinished = Boolean(sync.progress) && !sync.isPending && sync.isSuccess;
   const syncFailed = Boolean(sync.progress) && !sync.isPending && sync.isError && !needsApproval;
 
-  const formatSyncedAt = (value: string | null): string => {
-    if (!value) return t('connections.synced.never');
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(date);
-  };
+  const formatSyncedAt = (value: string | null): string =>
+    formatDateTime(value, t('connections.synced.never'));
 
   const tokenError =
     connectToken.error instanceof ApiError && connectToken.error.code === 'INVALID_CREDENTIALS'
@@ -193,18 +192,12 @@ export function ConnectionDetailPage() {
           {catalog.isError ? <Alert tone="danger">{t('connections.loadError')}</Alert> : null}
           {errorCode.success ? <Alert tone="danger">{t(errorKeys[errorCode.data])}</Alert> : null}
 
-          <div className={styles.hero}>
-            <SourceIcon kind="jira" size="lg" />
-            <div className={styles.heroCopy}>
-              <Heading as="h2" size="lg">
-                {t('source.jira')}
-              </Heading>
-              <Text size="sm" tone="muted">
-                {t('connections.kind.connector')} · {t('connections.vendor.jira')}
-              </Text>
-              <Text tone="muted">{t('connections.jiraDescription')}</Text>
-            </div>
-          </div>
+          <Hero
+            leading={<SourceIcon kind="jira" size="lg" />}
+            title={t('source.jira')}
+            meta={`${t('connections.kind.connector')} · ${t('connections.vendor.jira')}`}
+            description={t('connections.jiraDescription')}
+          />
 
           <Tabs
             items={[
@@ -295,57 +288,51 @@ export function ConnectionDetailPage() {
 
               {connection && connection.status !== 'invalid_credentials' ? (
                 <Card>
-                  <div className={styles.accountCard}>
-                    <div className={styles.accountHeader}>
-                      <div className={styles.accountIdentity}>
-                        <SourceIcon kind="jira" size="lg" />
-                        <div className={styles.accountCopy}>
+                  <Stack gap={7}>
+                    <Stack direction="row" align="start" justify="between" wrap>
+                      <Identity
+                        leading={<SourceIcon kind="jira" size="lg" />}
+                        title={
                           <Heading as="h3" size="sm">
                             {connection.siteName ?? connection.name}
                           </Heading>
-                          <Text size="sm" tone="muted">
-                            {connected
-                              ? t('connections.connected')
-                              : t('connections.needsReconnect')}
-                          </Text>
-                        </div>
-                      </div>
+                        }
+                        subtitle={
+                          connected ? t('connections.connected') : t('connections.needsReconnect')
+                        }
+                      />
                       <Badge tone={connected ? 'success' : 'danger'}>
                         {connected
                           ? t('connections.status.active')
                           : t('connections.status.invalid')}
                       </Badge>
-                    </div>
+                    </Stack>
 
                     {myself.data && connection ? (
-                      <div className={styles.accountIdentity}>
-                        <PersonAvatar
-                          size="md"
-                          person={personFromJiraUser(
-                            connection.id,
-                            myself.data,
-                            people.data?.byIdentity ?? new Map(),
-                          )}
-                        />
-                        <div className={styles.accountCopy}>
-                          <Text weight="medium">{myself.data.displayName}</Text>
-                          <Text size="sm" tone="muted">
-                            {myself.data.emailAddress ??
-                              connection.accountLabel ??
-                              t('connections.fact.account')}
-                          </Text>
-                        </div>
-                      </div>
+                      <Identity
+                        leading={
+                          <PersonAvatar
+                            size="md"
+                            person={personFromJiraUser(
+                              connection.id,
+                              myself.data,
+                              people.data?.byIdentity ?? new Map(),
+                            )}
+                          />
+                        }
+                        title={myself.data.displayName}
+                        subtitle={
+                          myself.data.emailAddress ??
+                          connection.accountLabel ??
+                          t('connections.fact.account')
+                        }
+                      />
                     ) : connection.accountLabel ? (
-                      <div className={styles.accountIdentity}>
-                        <Avatar name={connection.accountLabel} />
-                        <div className={styles.accountCopy}>
-                          <Text weight="medium">{connection.accountLabel}</Text>
-                          <Text size="sm" tone="muted">
-                            {t('connections.fact.account')}
-                          </Text>
-                        </div>
-                      </div>
+                      <Identity
+                        leading={<Avatar name={connection.accountLabel} />}
+                        title={connection.accountLabel}
+                        subtitle={t('connections.fact.account')}
+                      />
                     ) : null}
 
                     {myself.isError && connected ? (
@@ -356,14 +343,14 @@ export function ConnectionDetailPage() {
 
                     <FactList>
                       <Fact label={t('connections.fact.site')}>
-                        <a
-                          className={styles.siteLink}
+                        <TextLink
+                          weight="regular"
                           href={connection.baseUrl}
                           target="_blank"
                           rel="noreferrer"
                         >
                           {connection.baseUrl.replace(/^https:\/\//, '')}
-                        </a>
+                        </TextLink>
                       </Fact>
                       <Fact label={t('connections.fact.access')}>
                         {connection.authMethod === 'api_token'
@@ -391,12 +378,10 @@ export function ConnectionDetailPage() {
                       )}
                     </FactList>
 
-                    <div className={styles.accountActions}>
-                      <div className={styles.accountLinks}>
-                        <Button href={connection.baseUrl} target="_blank" rel="noreferrer">
-                          {t('connections.openSite')}
-                        </Button>
-                      </div>
+                    <Stack direction="row" align="between" wrap>
+                      <Button href={connection.baseUrl} target="_blank" rel="noreferrer">
+                        {t('connections.openSite')}
+                      </Button>
                       <Button
                         variant="danger"
                         onClick={() => disconnect.mutate()}
@@ -404,8 +389,8 @@ export function ConnectionDetailPage() {
                       >
                         {t('connections.disconnect')}
                       </Button>
-                    </div>
-                  </div>
+                    </Stack>
+                  </Stack>
                 </Card>
               ) : null}
             </Stack>
@@ -432,12 +417,7 @@ export function ConnectionDetailPage() {
               ) : (
                 <Stack gap={5}>
                   {needsApproval ? (
-                    <Alert>
-                      {t('tasks.needsApproval')}{' '}
-                      <Button size="sm" onClick={() => sync.mutate(true)}>
-                        {t('tasks.approve')}
-                      </Button>
-                    </Alert>
+                    <NeedsApprovalAlert onApprove={() => sync.mutate(true)} />
                   ) : null}
                   {sync.isError && !needsApproval ? (
                     <Alert tone="danger">{t('tasks.syncFailed')}</Alert>
@@ -499,41 +479,37 @@ export function ConnectionDetailPage() {
                     const mode = connection.permissions[operation.id] ?? operation.defaultMode;
                     return (
                       <Card compact key={operation.id}>
-                        <div className={styles.permissionRow}>
-                          <div className={styles.permissionCopy}>
-                            <Text weight="medium">
-                              {t(
+                        <SplitRow
+                          title={t(
+                            operationTitleKey[operation.id] ?? 'connections.operation.unknown',
+                          )}
+                          description={t(
+                            operationHintKey[operation.id] ?? 'connections.operation.unknown',
+                          )}
+                          hint={`${operation.method} ${operation.path}`}
+                          trailing={
+                            <Select
+                              className={styles.permissionSelect}
+                              value={mode}
+                              aria-label={t(
                                 operationTitleKey[operation.id] ?? 'connections.operation.unknown',
                               )}
-                            </Text>
-                            <Text size="sm" tone="muted">
-                              {t(operationHintKey[operation.id] ?? 'connections.operation.unknown')}
-                            </Text>
-                            <Text size="xs" tone="faint">
-                              {operation.method} {operation.path}
-                            </Text>
-                          </div>
-                          <Select
-                            className={styles.permissionSelect}
-                            value={mode}
-                            aria-label={t(
-                              operationTitleKey[operation.id] ?? 'connections.operation.unknown',
-                            )}
-                            onChange={(event) =>
-                              onPermissionChange(
-                                operation.id,
-                                event.target.value as ConnectionPermissionMode,
-                              )
-                            }
-                          >
-                            <option value="always_allow">
-                              {t('connections.permission.alwaysAllow')}
-                            </option>
-                            <option value="needs_approval">
-                              {t('connections.permission.needsApproval')}
-                            </option>
-                          </Select>
-                        </div>
+                              onChange={(event) =>
+                                onPermissionChange(
+                                  operation.id,
+                                  event.target.value as ConnectionPermissionMode,
+                                )
+                              }
+                            >
+                              <option value="always_allow">
+                                {t('connections.permission.alwaysAllow')}
+                              </option>
+                              <option value="needs_approval">
+                                {t('connections.permission.needsApproval')}
+                              </option>
+                            </Select>
+                          }
+                        />
                       </Card>
                     );
                   })}

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import { Heading } from './Heading';
 import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 import styles from './EmptyState.module.css';
 
 export function EmptyState({
@@ -18,8 +20,14 @@ export function EmptyState({
       <div className={styles.icon}>
         <Icon name={icon} size="lg" />
       </div>
-      <h2 className={styles.title}>{title}</h2>
-      {description ? <p className={styles.description}>{description}</p> : null}
+      <Heading as="h2" size="sm" className={styles.title}>
+        {title}
+      </Heading>
+      {description ? (
+        <Text tone="muted" className={styles.description}>
+          {description}
+        </Text>
+      ) : null}
       {action}
     </div>
   );

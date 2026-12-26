@@ -24,22 +24,6 @@
   min-width: var(--space-0);
 }
 
-.title {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text);
-}
-
-.meta,
-.description {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.description {
-  color: var(--color-text-muted);
-}
-
 .trailing {
   display: flex;
   align-items: center;

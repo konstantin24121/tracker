@@ -24,6 +24,14 @@ export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 export { SourceIcon } from './SourceIcon';
 export { ConnectionRow } from './ConnectionRow';
 export { Stack } from './Stack';
+export { Identity } from './Identity';
+export { Hero } from './Hero';
+export { SplitRow } from './SplitRow';
+export { TextLink } from './TextLink';
+export { Section } from './Section';
+export { SettingsGroup, SettingsRow } from './SettingsGroup';
+export { DialogHeader, DialogSplit, DialogNavList } from './DialogLayout';
+export { StatusMark } from './StatusMark';
 export { Select } from './Select';
 export { Tabs } from './Tabs';
 export { Kbd } from './Kbd';

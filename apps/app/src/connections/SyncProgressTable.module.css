@@ -40,21 +40,3 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-icon-lg);
-  height: var(--size-icon-lg);
-  overflow: hidden;
-  color: var(--color-text-faint);
-}
-
-.markDone {
-  color: var(--color-success);
-}
-
-.markFailed {
-  color: var(--color-danger);
-}

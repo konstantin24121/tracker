@@ -37,15 +37,3 @@
   flex: var(--flex-1);
   min-width: var(--space-0);
 }
-
-.title {
-  margin: var(--space-0);
-  font-size: var(--font-size-md);
-  color: var(--color-text);
-}
-
-.subtitle {
-  margin: var(--space-0);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}

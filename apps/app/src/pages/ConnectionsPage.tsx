@@ -10,11 +10,11 @@ import {
   EmptyState,
   Page,
   SearchField,
+  Section,
   Spinner,
   Text,
   TopBar,
 } from '../ui';
-import styles from './ConnectionsPage.module.css';
 
 export function ConnectionsPage() {
   const { t } = useTranslation();
@@ -49,10 +49,7 @@ export function ConnectionsPage() {
           {catalog.isPending ? <Spinner /> : null}
           {catalog.isError ? <Alert tone="danger">{t('connections.loadError')}</Alert> : null}
           {jira ? (
-            <section className={styles.section}>
-              <Text size="sm" tone="muted" weight="medium">
-                {t('connections.your')}
-              </Text>
+            <Section title={t('connections.your')}>
               {visible ? (
                 <ConnectionRow
                   kind="jira"
@@ -79,7 +76,7 @@ export function ConnectionsPage() {
                   description={t('connections.emptySearchHint')}
                 />
               )}
-            </section>
+            </Section>
           ) : null}
         </Page>
       </AppContent>

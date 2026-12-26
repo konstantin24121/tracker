@@ -8,6 +8,8 @@ import {
   useStoredJiraIssues,
   useSyncJiraIssues,
 } from '../connections/useConnections';
+import { NeedsApprovalAlert } from '../connections/NeedsApprovalAlert.js';
+import { formatDateTime } from '../formatDateTime.js';
 import { personFromJiraUser } from '../people/matchPeople.js';
 import {
   Alert,
@@ -27,19 +29,9 @@ import {
   TableHeader,
   TableRow,
   Text,
+  TextLink,
   TopBar,
 } from '../ui';
-import styles from './TasksPage.module.css';
-
-function formatUpdatedAt(value: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
 
 export function TasksPage() {
   const { t } = useTranslation();
@@ -65,7 +57,7 @@ export function TasksPage() {
 
   const syncedLabel = useMemo(() => {
     if (!meta) return null;
-    return t('tasks.syncedAt', { time: formatUpdatedAt(meta.syncedAt), count: meta.issueCount });
+    return t('tasks.syncedAt', { time: formatDateTime(meta.syncedAt), count: meta.issueCount });
   }, [meta, t]);
 
   return (
@@ -101,14 +93,7 @@ export function TasksPage() {
                 <Badge tone="neutral">{t('tasks.localBadge')}</Badge>
               </Stack>
 
-              {needsApproval ? (
-                <Alert>
-                  {t('tasks.needsApproval')}{' '}
-                  <Button size="sm" onClick={() => sync.mutate(true)}>
-                    {t('tasks.approve')}
-                  </Button>
-                </Alert>
-              ) : null}
+              {needsApproval ? <NeedsApprovalAlert onApprove={() => sync.mutate(true)} /> : null}
               {sync.isError && !needsApproval ? (
                 <Alert tone="danger">{t('tasks.syncFailed')}</Alert>
               ) : null}
@@ -129,15 +114,14 @@ export function TasksPage() {
                     {issues.map((issue) => (
                       <TableRow key={issue.storageKey}>
                         <TableCell>
-                          <a
-                            className={styles.key}
+                          <TextLink
                             href={issue.url ?? undefined}
                             target="_blank"
                             rel="noreferrer"
+                            leading={<SourceIcon kind="jira" />}
                           >
-                            <SourceIcon kind="jira" />
                             {issue.key}
-                          </a>
+                          </TextLink>
                         </TableCell>
                         <TableCell>{issue.summary}</TableCell>
                         <TableCell muted>{issue.status ?? t('common.none')}</TableCell>
@@ -155,7 +139,7 @@ export function TasksPage() {
                             t('common.none')
                           )}
                         </TableCell>
-                        <TableCell muted>{formatUpdatedAt(issue.updatedAt)}</TableCell>
+                        <TableCell muted>{formatDateTime(issue.updatedAt)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
