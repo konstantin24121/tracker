@@ -8,6 +8,7 @@ export { Input, Textarea, SearchField } from './Input';
 export { Field } from './Field';
 export { Fact, FactList } from './FactList';
 export { Avatar } from './Avatar';
+export { AccountAvatar } from './AccountAvatar';
 export { PersonAvatar } from './PersonAvatar';
 export { PersonCard } from './PersonCard';
 export { Badge } from './Badge';

@@ -28,6 +28,12 @@
   font-size: var(--font-size-lg);
 }
 
+.xl {
+  width: var(--size-avatar-xl);
+  height: var(--size-avatar-xl);
+  font-size: var(--font-size-xl);
+}
+
 .image {
   width: var(--size-full);
   height: var(--size-full);

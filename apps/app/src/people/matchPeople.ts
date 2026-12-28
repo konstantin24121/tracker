@@ -1,4 +1,12 @@
-import type { Person, SourceUser } from '@tacker/shared';
+import {
+  isServiceAccount,
+  type Person,
+  type SourceUser,
+  type UserMatchAccounts,
+  type UserMatchProfile,
+} from '@tacker/shared';
+
+export { isServiceAccount };
 
 export function sourceUserIdentityKey(
   user: Pick<SourceUser, 'kind' | 'connectionId' | 'externalId'>,
@@ -16,6 +24,32 @@ export function normalizeNick(value: string | null | undefined): string | null {
   if (!value) return null;
   const nick = value.trim().toLowerCase().replace(/^@+/, '');
   return nick.length >= 2 ? nick : null;
+}
+
+/** Хэндл без пробелов: ник или отображаемое имя вроде `foxen_Kostya`. */
+export function normalizeHandle(value: string | null | undefined): string | null {
+  const handle = normalizeNick(value);
+  if (!handle || /\s/.test(handle)) return null;
+  return handle;
+}
+
+export function handlePrefix(handle: string): string | null {
+  const cut = handle.lastIndexOf('_');
+  if (cut < 2) return null;
+  const prefix = handle.slice(0, cut);
+  const suffix = handle.slice(cut + 1);
+  if (prefix.length < 2 || suffix.length < 2) return null;
+  return prefix;
+}
+
+export function identityHandles(user: Pick<SourceUser, 'username' | 'displayName'>): string[] {
+  return [
+    ...new Set(
+      [normalizeHandle(user.username), normalizeHandle(user.displayName)].filter(
+        (value): value is string => Boolean(value),
+      ),
+    ),
+  ];
 }
 
 function findRoot(parent: number[], index: number): number {
@@ -81,13 +115,139 @@ function toPerson(users: SourceUser[]): Person {
   };
 }
 
-/** Склеивает учётки источников в людей: сначала по email, затем по нику без конфликта почты. */
-export function matchPeople(users: SourceUser[]): Person[] {
+function componentKinds(
+  users: SourceUser[],
+  parent: number[],
+  index: number,
+): Set<SourceUser['kind']> {
+  const root = findRoot(parent, index);
+  const kinds = new Set<SourceUser['kind']>();
+  users.forEach((user, userIndex) => {
+    if (findRoot(parent, userIndex) === root) kinds.add(user.kind);
+  });
+  return kinds;
+}
+
+function canJoin(
+  users: SourceUser[],
+  parent: number[],
+  left: number,
+  right: number,
+  options: { crossKindOnly?: boolean } = {},
+): boolean {
+  if (findRoot(parent, left) === findRoot(parent, right)) return false;
+  if (emailsConflict(componentEmails(users, parent, left), componentEmails(users, parent, right))) {
+    return false;
+  }
+  if (!options.crossKindOnly) return true;
+  const leftKinds = componentKinds(users, parent, left);
+  const rightKinds = componentKinds(users, parent, right);
+  for (const kind of leftKinds) {
+    if (rightKinds.has(kind)) return false;
+  }
+  return true;
+}
+
+function uniqueHandleIndex(users: SourceUser[]): Map<string, number[]> {
+  const byHandle = new Map<string, number[]>();
+  users.forEach((user, index) => {
+    for (const handle of identityHandles(user)) {
+      const list = byHandle.get(handle) ?? [];
+      list.push(index);
+      byHandle.set(handle, list);
+    }
+  });
+  for (const [handle, indexes] of byHandle) {
+    const kinds = new Map<SourceUser['kind'], number>();
+    for (const index of indexes) {
+      const kind = users[index]!.kind;
+      kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    }
+    if ([...kinds.values()].some((count) => count > 1)) byHandle.delete(handle);
+  }
+  return byHandle;
+}
+
+function applyManualMatches(users: SourceUser[], parent: number[], pairs: UserMatchAccounts[]) {
+  if (pairs.length === 0) return;
+  const byServiceId = new Map<string, number[]>();
+  users.forEach((user, index) => {
+    const key = `${user.kind}:${user.externalId}`;
+    const list = byServiceId.get(key) ?? [];
+    list.push(index);
+    byServiceId.set(key, list);
+  });
+  for (const pair of pairs) {
+    const members: number[] = [];
+    for (const [kind, id] of Object.entries(pair)) {
+      if (!id) continue;
+      members.push(...(byServiceId.get(`${kind}:${id}`) ?? []));
+    }
+    for (let i = 1; i < members.length; i += 1) union(parent, members[0]!, members[i]!);
+  }
+}
+
+export function profileForPerson(
+  person: Person,
+  profiles: UserMatchProfile[],
+): UserMatchProfile | null {
+  const emails = new Set(person.emails);
+  return (
+    profiles.find((profile) => {
+      if (profile.email && emails.has(profile.email)) return true;
+      return Object.entries(profile.accounts).some(([kind, id]) =>
+        person.identities.some((identity) => identity.kind === kind && identity.externalId === id),
+      );
+    }) ?? null
+  );
+}
+
+export function personHasManualMatch(
+  person: Person,
+  users: SourceUser[],
+  profiles: UserMatchProfile[],
+): boolean {
+  const stored = profiles.filter((profile) => Object.keys(profile.accounts).length >= 2);
+  if (stored.length === 0) return false;
+  const auto = matchPeople(users, []);
+  const autoPerson = auto.find((candidate) =>
+    person.identities.every((identity) =>
+      candidate.identities.some(
+        (item) =>
+          item.kind === identity.kind &&
+          item.connectionId === identity.connectionId &&
+          item.externalId === identity.externalId,
+      ),
+    ),
+  );
+  if (autoPerson && autoPerson.identities.length >= person.identities.length) return false;
+  return stored.some((profile) =>
+    Object.entries(profile.accounts).every(([kind, id]) =>
+      person.identities.some((identity) => identity.kind === kind && identity.externalId === id),
+    ),
+  );
+}
+
+function applyStoredAvatars(people: Person[], profiles: UserMatchProfile[]): Person[] {
+  if (profiles.length === 0) return people;
+  return people.map((person) => {
+    const profile = profileForPerson(person, profiles);
+    if (!profile?.avatarUrl) return person;
+    return { ...person, avatarUrl: profile.avatarUrl };
+  });
+}
+
+/** Склеивает учётки: ручные пары, затем email, уникальный хэндл и префикс `codename_Name` ↔ `codename`. */
+export function matchPeople(users: SourceUser[], manual: UserMatchProfile[] = []): Person[] {
   if (users.length === 0) return [];
   const parent = users.map((_, index) => index);
+  applyManualMatches(
+    users,
+    parent,
+    manual.map((profile) => profile.accounts).filter((accounts) => Object.keys(accounts).length >= 2),
+  );
 
   const byEmail = new Map<string, number[]>();
-  const byNick = new Map<string, number[]>();
   users.forEach((user, index) => {
     const email = normalizeEmail(user.email);
     if (email) {
@@ -95,28 +255,53 @@ export function matchPeople(users: SourceUser[]): Person[] {
       list.push(index);
       byEmail.set(email, list);
     }
-    const nick = normalizeNick(user.username);
-    if (nick) {
-      const list = byNick.get(nick) ?? [];
-      list.push(index);
-      byNick.set(nick, list);
-    }
   });
 
   for (const indexes of byEmail.values()) {
     for (let i = 1; i < indexes.length; i += 1) union(parent, indexes[0]!, indexes[i]!);
   }
 
-  for (const indexes of byNick.values()) {
+  const byHandle = uniqueHandleIndex(users);
+  for (const indexes of byHandle.values()) {
     for (let i = 0; i < indexes.length; i += 1) {
       for (let j = i + 1; j < indexes.length; j += 1) {
-        if (
-          !emailsConflict(
-            componentEmails(users, parent, indexes[i]!),
-            componentEmails(users, parent, indexes[j]!),
-          )
-        ) {
+        if (canJoin(users, parent, indexes[i]!, indexes[j]!, { crossKindOnly: true })) {
           union(parent, indexes[i]!, indexes[j]!);
+        }
+      }
+    }
+  }
+
+  const prefixGroups = new Map<string, number[]>();
+  users.forEach((user, index) => {
+    const prefixes = new Set<string>();
+    for (const handle of identityHandles(user)) {
+      prefixes.add(handle);
+      const prefix = handlePrefix(handle);
+      if (prefix) prefixes.add(prefix);
+    }
+    for (const prefix of prefixes) {
+      const list = prefixGroups.get(prefix) ?? [];
+      list.push(index);
+      prefixGroups.set(prefix, list);
+    }
+  });
+
+  for (const indexes of prefixGroups.values()) {
+    const unique = [...new Set(indexes)];
+    const kinds = new Map<SourceUser['kind'], Set<number>>();
+    for (const index of unique) {
+      const kind = users[index]!.kind;
+      const roots = kinds.get(kind) ?? new Set<number>();
+      roots.add(findRoot(parent, index));
+      kinds.set(kind, roots);
+    }
+    if ([...kinds.values()].some((roots) => roots.size > 1)) continue;
+    if (kinds.size < 2) continue;
+    for (let i = 0; i < unique.length; i += 1) {
+      for (let j = i + 1; j < unique.length; j += 1) {
+        if (canJoin(users, parent, unique[i]!, unique[j]!, { crossKindOnly: true })) {
+          union(parent, unique[i]!, unique[j]!);
         }
       }
     }
@@ -130,9 +315,10 @@ export function matchPeople(users: SourceUser[]): Person[] {
     groups.set(root, list);
   });
 
-  return [...groups.values()]
-    .map(toPerson)
-    .sort((left, right) => left.displayName.localeCompare(right.displayName));
+  return applyStoredAvatars(
+    [...groups.values()].map(toPerson),
+    manual,
+  ).sort((left, right) => left.displayName.localeCompare(right.displayName));
 }
 
 export function indexPeopleByIdentity(people: Person[]): Map<string, Person> {
@@ -143,6 +329,47 @@ export function indexPeopleByIdentity(people: Person[]): Map<string, Person> {
     }
   }
   return index;
+}
+
+export function personFromGitLabUser(
+  connectionId: string,
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    state: string | null;
+  },
+  directory: Map<string, Person>,
+): Person {
+  const identity: SourceUser = {
+    kind: 'gitlab',
+    connectionId,
+    externalId: user.id,
+    displayName: user.displayName,
+    username: user.username,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    profileUrl: user.profileUrl,
+    timeZone: null,
+    locale: null,
+    active: user.state ? user.state === 'active' : null,
+    accountType: null,
+    groups: [],
+    applicationRoles: [],
+  };
+  return (
+    directory.get(sourceUserIdentityKey(identity)) ?? {
+      id: sourceUserIdentityKey(identity),
+      displayName: identity.displayName,
+      emails: unique([normalizeEmail(identity.email)]),
+      usernames: unique([normalizeNick(identity.username)]),
+      avatarUrl: identity.avatarUrl,
+      identities: [identity],
+    }
+  );
 }
 
 export function personFromJiraUser(

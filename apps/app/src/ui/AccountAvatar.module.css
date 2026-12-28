@@ -1,0 +1,19 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  flex: var(--flex-none);
+}
+
+.badge {
+  position: absolute;
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-source-badge);
+  height: var(--size-source-badge);
+  border-radius: var(--radius-full);
+  background: var(--color-paper-raised);
+  box-shadow: 0 0 0 var(--size-border) var(--color-bg);
+}

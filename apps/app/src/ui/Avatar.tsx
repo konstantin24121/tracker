@@ -8,7 +8,7 @@ export function Avatar({
 }: {
   name: string;
   src?: string | null;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
   const initials = name
     .split(/\s+/)

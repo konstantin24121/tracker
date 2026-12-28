@@ -40,4 +40,6 @@ npm run dev
 - Сбросить локальную БД: остановить `npm run dev`, удалить `.data/mongo`.
 - Логи всех сервисов идут в один терминал с префиксами `[mongo] [auth] [connectors] [gateway] [app]`.
 - Jira: на странице Connections → Jira указать URL сайта (`https://….atlassian.net`), email аккаунта Atlassian и [API-токен](https://id.atlassian.com/manage-profile/security/api-tokens). Токен сохраняется зашифрованным; задачи появятся на странице Tasks из локальной IndexedDB. Первый синк тянет доступные issue целиком, следующие — только изменившиеся после сохранённой метки.
+- GitLab: на странице Connections → GitLab указать HTTPS-адрес сайта (`https://gitlab.com` или корпоративный `https://gitlab.example.com`) и personal access token со scope `read_api`. Токен сохраняется зашифрованным; репозитории, ветки, merge request'ы и пайплайны появятся на странице Tasks из локальной IndexedDB.
+- Team: после подключений страница Team читает каталоги людей Jira и GitLab и показывает сматченные учётки.
 - Jira OAuth (необязательно): создать 3LO-приложение в [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/), указать callback `${PUBLIC_URL}/api/connections/jira/oauth/callback`, scopes `read:jira-work`, `read:jira-user`, `offline_access`, записать `ATLASSIAN_CLIENT_ID` / `ATLASSIAN_CLIENT_SECRET` и `CONNECTORS_ENCRYPTION_KEY` в `.env`.

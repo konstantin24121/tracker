@@ -20,3 +20,9 @@
   background: var(--color-bg);
   box-shadow: var(--shadow-lg);
 }
+
+.compact {
+  width: min(var(--size-dialog-compact), var(--size-full));
+  height: auto;
+  max-height: min(var(--size-dialog-height), var(--size-full));
+}

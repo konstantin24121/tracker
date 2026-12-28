@@ -2,7 +2,13 @@ import type { SourceKind } from '@tacker/shared';
 import { cx } from './cx';
 import styles from './SourceIcon.module.css';
 
-export function SourceIcon({ kind, size = 'md' }: { kind: SourceKind; size?: 'md' | 'lg' }) {
+export function SourceIcon({
+  kind,
+  size = 'md',
+}: {
+  kind: SourceKind;
+  size?: 'sm' | 'md' | 'lg';
+}) {
   return (
     <span className={cx(styles.mark, styles[size])} aria-hidden="true">
       {kind === 'jira' ? <JiraMark /> : null}

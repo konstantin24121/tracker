@@ -34,6 +34,7 @@ export const dictionaryEn = {
 
   'home.section.flows': 'Flows',
   'home.section.tasks': 'Tasks',
+  'home.section.team': 'Team',
   'home.section.connections': 'Connections',
   'home.newFlow': 'New flow',
   'home.recent': 'Recent',
@@ -58,22 +59,40 @@ export const dictionaryEn = {
     'Jira, GitLab, and Slack are connected separately. Tokens will not be sent to the frontend.',
 
   'tasks.jiraTitle': 'Jira issues',
+  'tasks.gitlabTitle': 'GitLab merge requests',
   'tasks.localHint': 'Pulled issues are stored in this browser, not on the Tacker server.',
+  'tasks.gitlabLocalHint':
+    'Pulled repositories, branches, merge requests, and builds are stored in this browser, not on the Tacker server.',
   'tasks.localBadge': 'Local database',
   'tasks.syncedAt': '{{count}} issues · updated {{time}}',
-  'tasks.connectTitle': 'Connect Jira to see tasks',
+  'tasks.gitlabSyncedAt':
+    '{{mergeRequests}} merge requests · {{projects}} repositories · updated {{time}}',
+  'tasks.connectTitle': 'Connect a source to see tasks',
   'tasks.connectDescription':
-    'Authorize your Jira account with an API token. Tacker will read issues you can access and keep the snapshot in this browser.',
+    'Authorize Jira or GitLab. Tacker will read the work you can access and keep the snapshot in this browser.',
   'tasks.syncFailed': 'Could not pull issues from Jira. Check the connection and permissions.',
+  'tasks.gitlabSyncFailed':
+    'Could not pull data from GitLab. Check the connection and permissions.',
   'tasks.needsApproval': 'Listing Jira issues needs your approval.',
+  'tasks.gitlabNeedsApproval': 'Listing GitLab data needs your approval.',
   'tasks.approve': 'Approve and pull',
   'tasks.truncated':
     'The first full sync stores the latest 5000 issues. Later syncs only pull issues that changed.',
+  'tasks.gitlabTruncated':
+    'The first full sync stores a capped snapshot of repositories, merge requests, branches, and builds. Later syncs only pull records that changed.',
   'tasks.emptyConnected': 'Jira is connected, but no accessible issues were returned.',
+  'tasks.gitlabEmptyConnected':
+    'GitLab is connected, but no accessible repositories or merge requests were returned.',
   'tasks.column.key': 'Key',
+  'tasks.column.mergeRequest': 'Merge request',
+  'tasks.column.repository': 'Repository',
+  'tasks.column.branch': 'Branch',
+  'tasks.column.build': 'Build',
+  'tasks.column.defaultBranch': 'Default branch',
   'tasks.column.summary': 'Summary',
   'tasks.column.status': 'Status',
   'tasks.column.assignee': 'Assignee',
+  'tasks.column.author': 'Author',
   'tasks.column.updated': 'Updated',
 
   'connections.intro':
@@ -84,7 +103,10 @@ export const dictionaryEn = {
   'connections.emptySearchHint': 'Try another name, vendor, or description.',
   'connections.kind.connector': 'Connector',
   'connections.vendor.jira': 'Atlassian',
+  'connections.vendor.gitlab': 'GitLab',
   'connections.jiraSummary': 'Search, read, and follow Jira issues with your Atlassian account.',
+  'connections.gitlabSummary':
+    'Read repositories, branches, merge requests, and builds from GitLab.com or a company GitLab.',
   'connections.back': 'Back to connections',
   'connections.connected': 'Connected',
   'connections.notConnected': 'Not connected',
@@ -96,6 +118,8 @@ export const dictionaryEn = {
   'connections.unknown': 'This connection is not available yet.',
   'connections.jiraDescription':
     'Search, read, and follow Jira issues with your Atlassian account. Tokens stay on the server.',
+  'connections.gitlabDescription':
+    'Read repositories, branches, merge requests, and builds from GitLab.com or a self-hosted GitLab on your company domain. Tokens stay on the server.',
   'connections.tab.overview': 'Overview',
   'connections.tab.permissions': 'Permissions',
   'connections.tab.synced': 'Synced data',
@@ -114,10 +138,23 @@ export const dictionaryEn = {
   'connections.tokenInvalid': 'Jira rejected this email or API token.',
   'connections.tokenSiteInvalid': 'This Jira site URL could not be reached. Check the address.',
   'connections.tokenFailed': 'Could not connect Jira with this token.',
+  'connections.gitlabTokenDescription':
+    'Create a GitLab personal access token with the read_api scope, then paste the GitLab site URL and token. The site can be GitLab.com or any company domain. The token inherits your GitLab access and is stored encrypted on the server.',
+  'connections.gitlabTokenSite': 'GitLab site URL',
+  'connections.gitlabTokenSiteHint':
+    'Example: https://gitlab.com or https://gitlab.example.com. A path prefix is allowed if GitLab is installed under a subdirectory.',
+  'connections.gitlabTokenValue': 'Personal access token',
+  'connections.gitlabTokenValueHint':
+    'Create a token in GitLab → Preferences → Access tokens with the read_api scope. It can read every project your account can open.',
+  'connections.gitlabTokenInvalid': 'GitLab rejected this personal access token.',
+  'connections.gitlabTokenSiteInvalid':
+    'This GitLab site URL could not be reached. Check the address.',
+  'connections.gitlabTokenFailed': 'Could not connect GitLab with this token.',
   'connections.oauthAlternative':
     'Or connect with Atlassian OAuth if it is configured on the server.',
   'connections.connectOauth': 'Connect with Atlassian',
   'connections.authMethod.apiToken': 'API token',
+  'connections.authMethod.personalAccessToken': 'Personal access token',
   'connections.authMethod.oauth': 'Atlassian OAuth',
   'connections.status.active': 'Active',
   'connections.status.invalid': 'Invalid',
@@ -132,14 +169,24 @@ export const dictionaryEn = {
   'connections.fact.projectsValue': '{{count}} available',
   'connections.fact.issuesValue': '{{count}} stored in this browser',
   'connections.fact.issuesEmpty': 'Not synced yet',
+  'connections.fact.mergeRequests': 'Local merge requests',
+  'connections.fact.mergeRequestsValue': '{{count}} stored in this browser',
   'connections.openSite': 'Open Jira',
+  'connections.openGitLab': 'Open GitLab',
   'connections.synced.hint':
     'Issue snapshots and people profiles stay in this browser. Resync pulls the latest data from Jira.',
   'connections.synced.needConnect': 'Connect Jira to see synced data.',
+  'connections.gitlabSynced.hint':
+    'Repository, branch, merge request, build, and people snapshots stay in this browser. Resync pulls the latest data from GitLab.',
+  'connections.gitlabSynced.needConnect': 'Connect GitLab to see synced data.',
   'connections.synced.column.data': 'Data',
   'connections.synced.column.status': 'Status',
   'connections.synced.column.lastSync': 'Last sync',
   'connections.synced.tasks': 'Tasks',
+  'connections.synced.repositories': 'Repositories',
+  'connections.synced.branches': 'Branches',
+  'connections.synced.mergeRequests': 'Merge requests',
+  'connections.synced.builds': 'Builds',
   'connections.synced.users': 'Users',
   'connections.synced.stored': '{{count}} stored',
   'connections.synced.empty': 'Not synced yet',
@@ -168,6 +215,24 @@ export const dictionaryEn = {
   'connections.sync.peoplePending':
     'Collecting people from issues and matching them by email and nickname.',
   'connections.sync.writeMark': 'Storing the time of this sync.',
+  'connections.gitlabSync.full':
+    'No previous sync mark. Pulling every accessible repository, merge request, branch, and build.',
+  'connections.gitlabSync.incremental':
+    'Last sync {{time}}. Pulling GitLab records changed since then.',
+  'connections.gitlabSync.readLocalFull':
+    'No mark found. Pulling the full accessible GitLab snapshot.',
+  'connections.gitlabSync.step.projects': 'Fetch repositories from GitLab',
+  'connections.gitlabSync.step.mergeRequests': 'Fetch merge requests from GitLab',
+  'connections.gitlabSync.step.branches': 'Fetch branches from GitLab',
+  'connections.gitlabSync.step.pipelines': 'Fetch builds from GitLab',
+  'connections.gitlabSync.fetchFull': 'Full pull · page {{page}} · {{count}} records received',
+  'connections.gitlabSync.fetchIncremental': 'Changed records · page {{page}} · {{count}} received',
+  'connections.gitlabSync.fetchProjectFull':
+    'Full pull · repository {{page}} · {{count}} records received',
+  'connections.gitlabSync.fetchProjectIncremental':
+    'Changed records · repository {{page}} · {{count}} received',
+  'connections.gitlabSync.peoplePending':
+    'Collecting people from merge requests and matching them by email and nickname.',
   'connections.sync.waiting': 'Waiting',
   'connections.sync.state.active': 'In progress',
   'connections.sync.state.done': 'Done',
@@ -176,11 +241,19 @@ export const dictionaryEn = {
   'connections.sync.column.status': 'Status',
   'connections.sync.column.detail': 'Detail',
   'connections.jiraCheckFailed': 'Could not read the Jira account. Reconnect if this continues.',
+  'connections.gitlabCheckFailed':
+    'Could not read the GitLab account. Reconnect if this continues.',
   'connections.invalidCredentials':
     'Jira rejected the saved credentials. Connect the account again.',
+  'connections.gitlabInvalidCredentials':
+    'GitLab rejected the saved credentials. Connect the account again.',
   'connections.permissionsHint':
     'The API token can open the same Jira issues as your account. Choose when Tacker may call each operation: Always allow runs without asking; Needs approval waits for confirmation.',
+  'connections.gitlabPermissionsHint':
+    'The personal access token can open the same GitLab projects as your account. Choose when Tacker may call each operation: Always allow runs without asking; Needs approval waits for confirmation.',
   'connections.permissionsNeedConnect': 'Connect Jira to configure permissions for this account.',
+  'connections.gitlabPermissionsNeedConnect':
+    'Connect GitLab to configure permissions for this account.',
   'connections.permission.alwaysAllow': 'Always allow',
   'connections.permission.needsApproval': 'Needs approval',
   'connections.operation.jiraMyself': 'Get current user',
@@ -197,6 +270,25 @@ export const dictionaryEn = {
   'connections.operation.jiraListUsers': 'Read Jira people',
   'connections.operation.jiraListUsersHint':
     'Read Jira user profiles so Tacker can keep a local people directory and match the same person across sources.',
+  'connections.operation.gitlabMyself': 'Get current user',
+  'connections.operation.gitlabMyselfHint': 'Read the connected GitLab profile.',
+  'connections.operation.gitlabListProjects': 'List repositories',
+  'connections.operation.gitlabListProjectsHint':
+    'Read repositories available to the connected account.',
+  'connections.operation.gitlabListBranches': 'List branches',
+  'connections.operation.gitlabListBranchesHint': 'Read branches of one GitLab repository.',
+  'connections.operation.gitlabListMergeRequests': 'List merge requests',
+  'connections.operation.gitlabListMergeRequestsHint':
+    'Read accessible GitLab merge requests, including only those changed since the last sync.',
+  'connections.operation.gitlabGetMergeRequest': 'Get merge request',
+  'connections.operation.gitlabGetMergeRequestHint':
+    'Read one GitLab merge request by project and IID.',
+  'connections.operation.gitlabListPipelines': 'List builds',
+  'connections.operation.gitlabListPipelinesHint':
+    'Read pipelines of one GitLab repository, including only those changed since the last sync.',
+  'connections.operation.gitlabListUsers': 'Read GitLab people',
+  'connections.operation.gitlabListUsersHint':
+    'Read GitLab user profiles so Tacker can keep a local people directory and match the same person across sources.',
   'connections.operation.unknown': 'Operation',
 
   'people.openCard': 'Open {{name}}',
@@ -208,6 +300,53 @@ export const dictionaryEn = {
   'people.fact.groups': 'Groups',
   'people.fact.roles': 'Roles',
   'people.fact.sources': 'Found in',
+  'people.fact.active': 'Active',
+  'people.fact.accountType': 'Account type',
+  'people.fact.yes': 'Yes',
+  'people.fact.no': 'No',
+
+  'team.hint':
+    'Manual matches are saved to your account and stay after sync and on other devices.',
+  'team.localBadge': 'Local database',
+  'team.search': 'Search people',
+  'team.emptySearch': 'No people match this search.',
+  'team.connectTitle': 'Connect a source to see the team',
+  'team.connectDescription':
+    'Authorize Jira or GitLab. Tacker will read people profiles and match accounts across sources.',
+  'team.emptyTitle': 'No people yet',
+  'team.emptyDescription':
+    'People appear here after Tacker reads accounts from connected sources. You can match accounts by hand.',
+  'team.syncFailed': 'Could not read people from Jira or GitLab. Check the connection and permissions.',
+  'team.needsApproval': 'Reading people profiles needs your approval.',
+  'team.updating': 'Updating people from Jira and GitLab…',
+  'team.summary': '{{matched}} matched, {{unmatched}} unmatched',
+  'team.tab.all': 'All',
+  'team.tab.matched': 'Matched',
+  'team.tab.unmatched': 'Unmatched',
+  'team.serviceFilter': 'Filter by service',
+  'team.serviceAll': 'All services',
+  'team.match': 'Match',
+  'team.unmatch': 'Unmatch',
+  'team.auto': 'Auto',
+  'team.matchSaveFailed': 'Could not save this match.',
+  'team.matchDialog.title': 'Match accounts',
+  'team.matchDialog.close': 'Close match dialog',
+  'team.matchDialog.hint':
+    'Choose an internal profile, then an unmatched account from another service.',
+  'team.matchDialog.profile': 'Profile',
+  'team.matchDialog.accounts': 'Unmatched accounts',
+  'team.matchDialog.empty': 'No unmatched accounts.',
+  'team.matchDialog.cancel': 'Cancel',
+  'team.matchDialog.save': 'Save match',
+  'team.matchDialog.saving': 'Saving…',
+  'team.personDialog.close': 'Close person dialog',
+  'team.personDialog.avatars': 'Avatar',
+  'team.personDialog.useAvatar': 'Use {{source}} avatar',
+  'team.personDialog.saveFailed': 'Could not save this avatar.',
+  'team.column.person': 'Person',
+  'team.column.email': 'Email',
+  'team.column.services': 'Services',
+  'team.column.actions': 'Match',
   'connections.error.oauth_denied': 'Jira connection was cancelled.',
   'connections.error.oauth_state_mismatch': 'The Jira connection session has expired. Try again.',
   'connections.error.oauth_exchange_failed': 'Atlassian did not confirm the connection. Try again.',

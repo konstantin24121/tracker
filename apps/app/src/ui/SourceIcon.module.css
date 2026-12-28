@@ -8,6 +8,13 @@
   color: var(--color-text);
 }
 
+.sm {
+  width: var(--size-source-badge);
+  height: var(--size-source-badge);
+  border-radius: var(--radius-full);
+  background: var(--color-transparent);
+}
+
 .md {
   width: var(--size-source-mark);
   height: var(--size-source-mark);
@@ -23,6 +30,11 @@
   display: block;
   width: var(--size-icon-lg);
   height: var(--size-icon-lg);
+}
+
+.sm .logo {
+  width: var(--size-source-badge-mark);
+  height: var(--size-source-badge-mark);
 }
 
 .md .logo {

@@ -1,16 +1,19 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { cx } from './cx';
 import styles from './Modal.module.css';
 
 export function Modal({
   open,
   onClose,
   labelledBy,
+  size = 'lg',
   children,
 }: {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
+  size?: 'compact' | 'lg';
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -32,7 +35,7 @@ export function Modal({
   return createPortal(
     <div className={styles.overlay} onMouseDown={onClose}>
       <div
-        className={styles.dialog}
+        className={cx(styles.dialog, size === 'compact' && styles.compact)}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

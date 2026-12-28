@@ -43,9 +43,11 @@ export function AppLayout() {
 
   const section = location.pathname.startsWith('/connections')
     ? 'connections'
-    : location.pathname.startsWith('/tasks')
-      ? 'tasks'
-      : 'flows';
+    : location.pathname.startsWith('/team')
+      ? 'team'
+      : location.pathname.startsWith('/tasks')
+        ? 'tasks'
+        : 'flows';
 
   return (
     <AppShell
@@ -83,6 +85,9 @@ export function AppLayout() {
             </NavItem>
             <NavItem icon="board" active={section === 'tasks'} onClick={() => navigate('/tasks')}>
               {t('home.section.tasks')}
+            </NavItem>
+            <NavItem icon="user" active={section === 'team'} onClick={() => navigate('/team')}>
+              {t('home.section.team')}
             </NavItem>
             <NavItem
               icon="plug"

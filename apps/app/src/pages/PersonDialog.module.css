@@ -1,0 +1,101 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-height: var(--space-0);
+  padding: var(--space-8) var(--space-9);
+  overflow: auto;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.choice {
+  display: inline-flex;
+  padding: var(--space-2);
+  border: var(--size-border) solid var(--color-transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-transparent);
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--color-surface-hover);
+}
+
+.choice:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+.choice:disabled {
+  cursor: default;
+  opacity: var(--opacity-disabled);
+}
+
+.selected {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: var(--size-border) solid var(--color-border);
+}
+
+.accountHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.accountHead:hover .accountTitle {
+  color: var(--color-accent);
+}
+
+a.accountHead:focus-visible,
+.profileLink:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-focus);
+  outline-offset: var(--space-1);
+}
+
+.profileLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.profileLink:hover {
+  color: var(--color-accent);
+}
+
+.accountTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+}

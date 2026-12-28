@@ -40,7 +40,50 @@ export const ConnectionOperations: Record<SourceKind, ConnectionOperation[]> = {
       defaultMode: 'always_allow',
     },
   ],
-  gitlab: [],
+  gitlab: [
+    {
+      id: 'gitlab.myself',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/myself',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.listProjects',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/projects',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.listBranches',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/projects/{projectId}/branches',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.listMergeRequests',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/merge-requests',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.getMergeRequest',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/projects/{projectId}/merge-requests/{iid}',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.listPipelines',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/projects/{projectId}/pipelines',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'gitlab.listUsers',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/gitlab/users',
+      defaultMode: 'always_allow',
+    },
+  ],
   slack: [],
 };
 

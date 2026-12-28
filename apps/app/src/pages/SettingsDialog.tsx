@@ -183,6 +183,21 @@ export function SettingsDialog({
                 </Button>
               }
             />
+            <SettingsRow
+              title={t('source.gitlab')}
+              description={t('connections.gitlabDescription')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    navigate('/connections/gitlab');
+                  }}
+                >
+                  {t('settings.connections.connect')}
+                </Button>
+              }
+            />
           </SettingsGroup>
         ) : null}
         {section === 'privacy' ? (

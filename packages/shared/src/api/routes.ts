@@ -7,6 +7,7 @@ export const ApiRoutes = {
     refresh: '/api/auth/refresh',
     logout: '/api/auth/logout',
     me: '/api/auth/me',
+    userMatches: '/api/auth/user-matches',
   },
   connections: {
     catalog: '/api/connections',
@@ -21,6 +22,17 @@ export const ApiRoutes = {
     jiraIssues: (id: string) => `/api/connections/${id}/jira/issues`,
     jiraSearch: (id: string) => `/api/connections/${id}/jira/search`,
     jiraUsers: (id: string) => `/api/connections/${id}/jira/users`,
+    gitlabToken: '/api/connections/gitlab/token',
+    gitlabMyself: (id: string) => `/api/connections/${id}/gitlab/myself`,
+    gitlabProjects: (id: string) => `/api/connections/${id}/gitlab/projects`,
+    gitlabBranches: (id: string, projectId: string) =>
+      `/api/connections/${id}/gitlab/projects/${projectId}/branches`,
+    gitlabMergeRequests: (id: string) => `/api/connections/${id}/gitlab/merge-requests`,
+    gitlabMergeRequest: (id: string, projectId: string, iid: string) =>
+      `/api/connections/${id}/gitlab/projects/${projectId}/merge-requests/${iid}`,
+    gitlabPipelines: (id: string, projectId: string) =>
+      `/api/connections/${id}/gitlab/projects/${projectId}/pipelines`,
+    gitlabUsers: (id: string) => `/api/connections/${id}/gitlab/users`,
   },
 } as const;
 

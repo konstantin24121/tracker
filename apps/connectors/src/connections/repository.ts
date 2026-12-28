@@ -60,11 +60,35 @@ export class ConnectionsRepository {
     siteName: string | null;
     cloudId: string | null;
   }): Promise<ConnectionDoc> {
+    return this.upsert({ ...input, kind: 'jira' });
+  }
+
+  async upsertGitLab(input: {
+    ownerId: string;
+    name: string;
+    baseUrl: string;
+    authMethod: ConnectionAuthMethod;
+    accountLabel: string | null;
+    siteName: string | null;
+  }): Promise<ConnectionDoc> {
+    return this.upsert({ ...input, kind: 'gitlab', cloudId: null });
+  }
+
+  private async upsert(input: {
+    ownerId: string;
+    kind: SourceKind;
+    name: string;
+    baseUrl: string;
+    authMethod: ConnectionAuthMethod;
+    accountLabel: string | null;
+    siteName: string | null;
+    cloudId: string | null;
+  }): Promise<ConnectionDoc> {
     const now = new Date();
-    const existing = await this.findByOwnerAndKind(input.ownerId, 'jira');
-    const permissions = existing?.permissions ?? defaultPermissions('jira');
+    const existing = await this.findByOwnerAndKind(input.ownerId, input.kind);
+    const permissions = existing?.permissions ?? defaultPermissions(input.kind);
     const doc = await this.collection.findOneAndUpdate(
-      { ownerId: input.ownerId, kind: 'jira' },
+      { ownerId: input.ownerId, kind: input.kind },
       {
         $set: {
           name: input.name,
@@ -79,13 +103,13 @@ export class ConnectionsRepository {
         },
         $setOnInsert: {
           ownerId: input.ownerId,
-          kind: 'jira',
+          kind: input.kind,
           createdAt: now,
         },
       },
       { upsert: true, returnDocument: 'after' },
     );
-    if (!doc) throw new Error('Не удалось сохранить подключение Jira');
+    if (!doc) throw new Error(`Не удалось сохранить подключение ${input.kind}`);
     return doc;
   }
 

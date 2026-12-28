@@ -23,7 +23,7 @@ export const SourceUser = z.object({
 });
 export type SourceUser = z.infer<typeof SourceUser>;
 
-/** Локальная карточка человека, собранная из учёток источников по email и нику. */
+/** Локальная карточка человека, собранная из учёток источников по email, нику и хэндлу. */
 export const Person = z.object({
   id: z.string(),
   displayName: z.string(),
@@ -33,3 +33,16 @@ export const Person = z.object({
   identities: z.array(SourceUser),
 });
 export type Person = z.infer<typeof Person>;
+
+/** Служебные учётки, удалённые пользователи Jira и боты GitLab в каталог людей не входят. */
+export function isServiceAccount(user: {
+  username?: string | null;
+  displayName: string;
+  accountType?: string | null;
+}): boolean {
+  if (user.accountType === 'app') return true;
+  const displayName = user.displayName.trim();
+  if (displayName === '****') return true;
+  if (/^former user$/i.test(displayName)) return true;
+  return /_bot_/i.test(user.username ?? '');
+}

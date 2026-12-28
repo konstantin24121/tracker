@@ -4,10 +4,12 @@ import styles from './Badge.module.css';
 
 export function Badge({
   tone = 'neutral',
+  className,
   children,
 }: {
   tone?: 'neutral' | 'accent' | 'success' | 'danger';
+  className?: string;
   children: ReactNode;
 }) {
-  return <span className={cx(styles.badge, styles[tone])}>{children}</span>;
+  return <span className={cx(styles.badge, styles[tone], className)}>{children}</span>;
 }

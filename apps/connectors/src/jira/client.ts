@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import type { JiraIssue, JiraMyselfResponse, JiraProject, JiraUser } from '@tacker/shared';
+import {
+  isServiceAccount,
+  type JiraIssue,
+  type JiraMyselfResponse,
+  type JiraProject,
+  type JiraUser,
+} from '@tacker/shared';
 
 const NamedItem = z.object({
   name: z.string().optional(),
@@ -235,7 +241,9 @@ export async function fetchJiraUser(
         `/rest/api/3/user?accountId=${encodeURIComponent(accountId)}`,
       ),
     );
-    return toJiraUser(session.baseUrl, payload);
+    const user = toJiraUser(session.baseUrl, payload);
+    if (!user || isServiceAccount(user)) return null;
+    return user;
   } catch (error) {
     if (error instanceof JiraApiError && (error.status === 404 || error.status === 403)) {
       return null;
@@ -275,6 +283,66 @@ export async function fetchJiraUsers(
     fetchJiraUser(session, accountId),
   );
   return users.filter((user): user is JiraUser => user !== null);
+}
+
+const USER_LIST_PAGE_SIZE = 50;
+
+function parseJiraUserList(session: JiraSession, payload: unknown): JiraUser[] {
+  const rows = z.array(UserPayload).parse(payload);
+  return rows
+    .map((row) => toJiraUser(session.baseUrl, row))
+    .filter((user): user is JiraUser => user !== null && user.accountType !== 'app');
+}
+
+function startAtFromToken(nextPageToken?: string): number {
+  if (!nextPageToken) return 0;
+  const startAt = Number(nextPageToken);
+  if (!Number.isInteger(startAt) || startAt < 0) {
+    throw new JiraApiError(400, 'Некорректный курсор списка пользователей Jira');
+  }
+  return startAt;
+}
+
+async function readJiraUserDirectory(
+  session: JiraSession,
+  path: string,
+): Promise<JiraUser[] | null> {
+  try {
+    return parseJiraUserList(session, await jiraRequest(session, path));
+  } catch (error) {
+    if (error instanceof JiraApiError && (error.status === 403 || error.status === 404)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function listJiraUsersPage(
+  session: JiraSession,
+  options: { nextPageToken?: string } = {},
+): Promise<{ users: JiraUser[]; nextPageToken: string | null; isLast: boolean }> {
+  const startAt = startAtFromToken(options.nextPageToken);
+  const listed = await readJiraUserDirectory(
+    session,
+    `/rest/api/3/users/search?startAt=${startAt}&maxResults=${USER_LIST_PAGE_SIZE}`,
+  );
+  if (!listed) return { users: [], nextPageToken: null, isLast: true };
+  const isLast = listed.length < USER_LIST_PAGE_SIZE;
+  return {
+    users: listed,
+    nextPageToken: isLast ? null : String(startAt + listed.length),
+    isLast,
+  };
+}
+
+export async function searchJiraUsers(session: JiraSession, query: string): Promise<JiraUser[]> {
+  const needle = query.trim();
+  if (!needle) return [];
+  const found = await readJiraUserDirectory(
+    session,
+    `/rest/api/3/user/search?query=${encodeURIComponent(needle)}&maxResults=20`,
+  );
+  return found ?? [];
 }
 
 export async function fetchJiraServerInfo(

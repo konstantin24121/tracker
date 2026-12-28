@@ -1,12 +1,17 @@
 import type { ConnectorsConfig } from '../config.js';
+import { ConnectionInvalidError } from '../connections/errors.js';
 import type { ConnectionDoc, ConnectionsRepository } from '../connections/repository.js';
-import type { CredentialsRepository, JiraCredentials } from '../credentials/repository.js';
+import {
+  isJiraCredentials,
+  type CredentialsRepository,
+  type JiraCredentials,
+} from '../credentials/repository.js';
 import type { JiraSession } from './client.js';
 import { refreshJiraTokens, type JiraOAuthConfig } from './oauth.js';
 
 const REFRESH_SKEW_MS = 60_000;
 
-export class ConnectionInvalidError extends Error {}
+export { ConnectionInvalidError };
 
 export async function getValidJiraCredentials(
   config: ConnectorsConfig,
@@ -15,7 +20,7 @@ export async function getValidJiraCredentials(
   connection: ConnectionDoc,
 ): Promise<JiraCredentials> {
   const stored = await credentials.read(connection._id);
-  if (!stored) {
+  if (!stored || !isJiraCredentials(stored)) {
     await connections.markInvalid(connection._id);
     throw new ConnectionInvalidError('Креды подключения не найдены');
   }

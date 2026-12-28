@@ -48,6 +48,12 @@ export const ConnectJiraTokenBody = z.object({
 });
 export type ConnectJiraTokenBody = z.infer<typeof ConnectJiraTokenBody>;
 
+export const ConnectGitLabTokenBody = z.object({
+  baseUrl: z.url(),
+  apiToken: z.string().min(1),
+});
+export type ConnectGitLabTokenBody = z.infer<typeof ConnectGitLabTokenBody>;
+
 /** Коды ошибок OAuth коннекшена: передаются во фронтенд через `?connectionError=`. */
 export const ConnectionErrorCode = z.enum([
   'oauth_denied',
@@ -151,11 +157,152 @@ export const JiraUsersQuery = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((value) => value === 'true'),
-  accountIds: z.string().min(1),
+  accountIds: z.string().min(1).optional(),
+  query: z.string().min(1).optional(),
+  nextPageToken: z.string().min(1).optional(),
 });
 export type JiraUsersQuery = z.infer<typeof JiraUsersQuery>;
 
 export const JiraUsersResponse = z.object({
   users: z.array(JiraUser),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
 });
 export type JiraUsersResponse = z.infer<typeof JiraUsersResponse>;
+
+const approvedQuery = z
+  .enum(['true', 'false'])
+  .optional()
+  .transform((value) => value === 'true');
+
+/** Профиль пользователя GitLab: поля REST, которые кладём в локальную базу. */
+export const GitLabUser = z.object({
+  id: z.string(),
+  username: z.string(),
+  displayName: z.string(),
+  email: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  profileUrl: z.string().nullable(),
+  state: z.string().nullable(),
+});
+export type GitLabUser = z.infer<typeof GitLabUser>;
+
+export const GitLabMyselfResponse = GitLabUser;
+export type GitLabMyselfResponse = GitLabUser;
+
+export const GitLabProject = z.object({
+  id: z.string(),
+  name: z.string(),
+  pathWithNamespace: z.string(),
+  description: z.string().nullable(),
+  defaultBranch: z.string().nullable(),
+  visibility: z.string().nullable(),
+  lastActivityAt: z.string().nullable(),
+  url: z.url().nullable(),
+});
+export type GitLabProject = z.infer<typeof GitLabProject>;
+
+export const GitLabProjectsResponse = z.object({
+  projects: z.array(GitLabProject),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type GitLabProjectsResponse = z.infer<typeof GitLabProjectsResponse>;
+
+export const GitLabBranch = z.object({
+  name: z.string(),
+  projectId: z.string(),
+  projectPath: z.string(),
+  default: z.boolean(),
+  protected: z.boolean(),
+  merged: z.boolean(),
+  commitSha: z.string().nullable(),
+  commitTitle: z.string().nullable(),
+  committedAt: z.string().nullable(),
+  url: z.url().nullable(),
+});
+export type GitLabBranch = z.infer<typeof GitLabBranch>;
+
+export const GitLabBranchesResponse = z.object({
+  branches: z.array(GitLabBranch),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type GitLabBranchesResponse = z.infer<typeof GitLabBranchesResponse>;
+
+export const GitLabMergeRequest = z.object({
+  id: z.string(),
+  iid: z.string(),
+  projectId: z.string(),
+  projectPath: z.string().nullable(),
+  title: z.string(),
+  state: z.string(),
+  sourceBranch: z.string(),
+  targetBranch: z.string(),
+  author: GitLabUser.nullable(),
+  assignees: z.array(GitLabUser),
+  reviewers: z.array(GitLabUser),
+  updatedAt: z.string().nullable(),
+  url: z.url().nullable(),
+});
+export type GitLabMergeRequest = z.infer<typeof GitLabMergeRequest>;
+
+export const GitLabMergeRequestResponse = z.object({
+  mergeRequest: GitLabMergeRequest,
+});
+export type GitLabMergeRequestResponse = z.infer<typeof GitLabMergeRequestResponse>;
+
+export const GitLabMergeRequestsResponse = z.object({
+  mergeRequests: z.array(GitLabMergeRequest),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type GitLabMergeRequestsResponse = z.infer<typeof GitLabMergeRequestsResponse>;
+
+export const GitLabPipeline = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  projectPath: z.string().nullable(),
+  sha: z.string().nullable(),
+  ref: z.string().nullable(),
+  status: z.string().nullable(),
+  source: z.string().nullable(),
+  updatedAt: z.string().nullable(),
+  url: z.url().nullable(),
+});
+export type GitLabPipeline = z.infer<typeof GitLabPipeline>;
+
+export const GitLabPipelinesResponse = z.object({
+  pipelines: z.array(GitLabPipeline),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type GitLabPipelinesResponse = z.infer<typeof GitLabPipelinesResponse>;
+
+export const GitLabPageQuery = z.object({
+  approved: approvedQuery,
+  updatedSince: z.iso.datetime().optional(),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type GitLabPageQuery = z.infer<typeof GitLabPageQuery>;
+
+export const GitLabBranchesQuery = z.object({
+  approved: approvedQuery,
+  nextPageToken: z.string().min(1).optional(),
+});
+export type GitLabBranchesQuery = z.infer<typeof GitLabBranchesQuery>;
+
+export const GitLabUsersQuery = z.object({
+  approved: approvedQuery,
+  ids: z.string().min(1).optional(),
+  search: z.string().min(1).optional(),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type GitLabUsersQuery = z.infer<typeof GitLabUsersQuery>;
+
+export const GitLabUsersResponse = z.object({
+  users: z.array(GitLabUser),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type GitLabUsersResponse = z.infer<typeof GitLabUsersResponse>;

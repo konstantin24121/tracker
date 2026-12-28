@@ -81,9 +81,12 @@
   --size-icon-lg: 20px;
   --size-source-mark: 32px;
   --size-source-mark-lg: 40px;
+  --size-source-badge: 16px;
+  --size-source-badge-mark: 10px;
   --size-avatar-sm: 24px;
   --size-avatar-md: 32px;
   --size-avatar-lg: 48px;
+  --size-avatar-xl: 80px;
   --size-control-sm: 28px;
   --size-control-md: 32px;
   --size-control-lg: 40px;
@@ -111,6 +114,7 @@
   --size-popover-max-height: 480px;
   --size-dialog-width: 880px;
   --size-dialog-height: 640px;
+  --size-dialog-compact: 440px;
   --size-dialog-nav: 220px;
   --size-full: 100%;
   --size-viewport: 100dvh;

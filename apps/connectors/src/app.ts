@@ -7,6 +7,7 @@ import type { ConnectorsConfig } from './config.js';
 import { ConnectionsRepository } from './connections/repository.js';
 import { CredentialsRepository } from './credentials/repository.js';
 import { connectionRoutes } from './routes/connections.js';
+import { gitlabRoutes } from './routes/gitlab.js';
 
 export async function buildApp(config: ConnectorsConfig, db: Db) {
   const app = Fastify({ logger: loggerOptions('connectors'), trustProxy: true });
@@ -27,6 +28,7 @@ export async function buildApp(config: ConnectorsConfig, db: Db) {
 
   app.get('/health', async () => ({ status: 'ok' }));
   await app.register(connectionRoutes, { config, connections, credentials });
+  await app.register(gitlabRoutes, { connections, credentials });
 
   return app;
 }

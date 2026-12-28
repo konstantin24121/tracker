@@ -32,6 +32,8 @@ import {
   fetchJiraServerInfo,
   fetchJiraUsers,
   listJiraIssuesPage,
+  listJiraUsersPage,
+  searchJiraUsers,
   normalizeJiraBaseUrl,
   searchJiraIssues,
   type JiraSession,
@@ -123,7 +125,7 @@ export async function connectionRoutes(
         return {
           kind,
           oauthConfigured: kind === 'jira' ? config.jiraOauthConfigured : false,
-          tokenAuthSupported: kind === 'jira',
+          tokenAuthSupported: kind === 'jira' || kind === 'gitlab',
           operations: ConnectionOperations[kind],
           connection: doc ? toConnectionDto(doc) : null,
         };
@@ -421,16 +423,35 @@ export async function connectionRoutes(
     const query = JiraUsersQuery.parse(request.query);
     const access = await withJiraAccess(request, reply, 'jira.listUsers', query.approved ?? false);
     if (!access) return;
-    const accountIds = query.accountIds
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (accountIds.length === 0) {
-      return sendError(reply, 400, 'VALIDATION_FAILED', 'Нужен хотя бы один accountId');
-    }
     try {
+      if (query.accountIds) {
+        const accountIds = query.accountIds
+          .split(',')
+          .map((value) => value.trim())
+          .filter(Boolean);
+        if (accountIds.length === 0) {
+          return sendError(reply, 400, 'VALIDATION_FAILED', 'Нужен хотя бы один accountId');
+        }
+        const body: JiraUsersResponse = {
+          users: await fetchJiraUsers(access.session, accountIds),
+          nextPageToken: null,
+          isLast: true,
+        };
+        return body;
+      }
+      if (query.query) {
+        const body: JiraUsersResponse = {
+          users: await searchJiraUsers(access.session, query.query),
+          nextPageToken: null,
+          isLast: true,
+        };
+        return body;
+      }
+      const page = await listJiraUsersPage(access.session, { nextPageToken: query.nextPageToken });
       const body: JiraUsersResponse = {
-        users: await fetchJiraUsers(access.session, accountIds),
+        users: page.users,
+        nextPageToken: page.nextPageToken,
+        isLast: page.isLast,
       };
       return body;
     } catch (error) {

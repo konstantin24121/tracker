@@ -15,7 +15,13 @@ export interface JiraApiTokenCredentials {
   apiToken: string;
 }
 
+export interface GitLabApiTokenCredentials {
+  kind: 'gitlab_api_token';
+  apiToken: string;
+}
+
 export type JiraCredentials = JiraOAuthCredentials | JiraApiTokenCredentials;
+export type StoredCredentials = JiraCredentials | GitLabApiTokenCredentials;
 
 interface CredentialDoc {
   _id: ObjectId;
@@ -26,9 +32,10 @@ interface CredentialDoc {
 }
 
 function normalizeCredentials(
-  value: JiraCredentials | Omit<JiraOAuthCredentials, 'kind'>,
-): JiraCredentials {
+  value: StoredCredentials | Omit<JiraOAuthCredentials, 'kind'>,
+): StoredCredentials {
   if ('kind' in value && value.kind === 'api_token') return value;
+  if ('kind' in value && value.kind === 'gitlab_api_token') return value;
   if ('kind' in value && value.kind === 'oauth') return value;
   return {
     kind: 'oauth',
@@ -37,6 +44,14 @@ function normalizeCredentials(
     expiresAt: value.expiresAt,
     scopes: value.scopes,
   };
+}
+
+export function isJiraCredentials(value: StoredCredentials): value is JiraCredentials {
+  return value.kind === 'oauth' || value.kind === 'api_token';
+}
+
+export function isGitLabCredentials(value: StoredCredentials): value is GitLabApiTokenCredentials {
+  return value.kind === 'gitlab_api_token';
 }
 
 export class CredentialsRepository {
@@ -53,7 +68,11 @@ export class CredentialsRepository {
     await this.collection.createIndexes([{ key: { connectionId: 1 }, unique: true }]);
   }
 
-  async save(connectionId: ObjectId, ownerId: string, credentials: JiraCredentials): Promise<void> {
+  async save(
+    connectionId: ObjectId,
+    ownerId: string,
+    credentials: StoredCredentials,
+  ): Promise<void> {
     await this.collection.updateOne(
       { connectionId },
       {
@@ -68,7 +87,7 @@ export class CredentialsRepository {
     );
   }
 
-  async read(connectionId: ObjectId): Promise<JiraCredentials | null> {
+  async read(connectionId: ObjectId): Promise<StoredCredentials | null> {
     const doc = await this.collection.findOne({ connectionId });
     if (!doc) return null;
     return normalizeCredentials(decryptJson(this.encryptionKey, doc.payload));

@@ -36,6 +36,10 @@ sequenceDiagram
 - `POST /api/auth/logout` отзывает сессию (`revokedAt`). Access-токен формально жив до 15 мин, но `GET /api/auth/me` проверяет активность сессии, а фронтенд после logout сбрасывает состояние.
 - Фронтенд (`apps/app/src/api/client.ts`) на 401 один раз вызывает refresh (с дедупликацией параллельных запросов) и повторяет запрос.
 
+## Ручные матчи людей
+
+`GET /api/auth/user-matches` и `PUT /api/auth/user-matches` читают и заменяют синглтон текущего пользователя в коллекции `user_matches` (`type: 'users'`). В профиле хранятся email, выбранная аватарка и id учёток источников.
+
 ## Доверие между сервисами
 
 - Gateway проверяет `tacker_at` (подпись `JWT_SECRET`, iss/aud/exp) для всех путей, кроме `PublicApiRoutes` (`packages/shared/src/api/routes.ts`).

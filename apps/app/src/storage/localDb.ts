@@ -1,10 +1,24 @@
-import { JiraIssue, JiraUser, SourceUser } from '@tacker/shared';
+import {
+  GitLabBranch,
+  GitLabMergeRequest,
+  GitLabPipeline,
+  GitLabProject,
+  GitLabUser,
+  JiraIssue,
+  JiraUser,
+  SourceUser,
+  isServiceAccount,
+} from '@tacker/shared';
 
 const DB_NAME = 'tacker-local';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const ISSUES_STORE = 'jiraIssues';
 const META_STORE = 'syncMeta';
 const SOURCE_USERS_STORE = 'sourceUsers';
+const GITLAB_PROJECTS_STORE = 'gitlabProjects';
+const GITLAB_BRANCHES_STORE = 'gitlabBranches';
+const GITLAB_MRS_STORE = 'gitlabMergeRequests';
+const GITLAB_PIPELINES_STORE = 'gitlabPipelines';
 
 export interface StoredJiraIssue extends JiraIssue {
   storageKey: string;
@@ -25,6 +39,40 @@ export interface StoredSourceUser extends SourceUser {
   storedAt: string;
 }
 
+export interface StoredGitLabProject extends GitLabProject {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface StoredGitLabBranch extends GitLabBranch {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface StoredGitLabMergeRequest extends GitLabMergeRequest {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface StoredGitLabPipeline extends GitLabPipeline {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface GitLabSyncMeta {
+  connectionId: string;
+  syncedAt: string;
+  truncated: boolean;
+  projectCount: number;
+  branchCount: number;
+  mergeRequestCount: number;
+  pipelineCount: number;
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -40,6 +88,17 @@ function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(SOURCE_USERS_STORE)) {
         const store = db.createObjectStore(SOURCE_USERS_STORE, { keyPath: 'storageKey' });
         store.createIndex('connectionId', 'connectionId', { unique: false });
+      }
+      for (const name of [
+        GITLAB_PROJECTS_STORE,
+        GITLAB_BRANCHES_STORE,
+        GITLAB_MRS_STORE,
+        GITLAB_PIPELINES_STORE,
+      ]) {
+        if (!db.objectStoreNames.contains(name)) {
+          const store = db.createObjectStore(name, { keyPath: 'storageKey' });
+          store.createIndex('connectionId', 'connectionId', { unique: false });
+        }
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -97,6 +156,25 @@ export function sourceUserStorageKey(
   externalId: string,
 ): string {
   return `${connectionId}:${kind}:${externalId}`;
+}
+
+export function gitlabUserToSourceUser(connectionId: string, user: GitLabUser): SourceUser {
+  return {
+    kind: 'gitlab',
+    connectionId,
+    externalId: user.id,
+    displayName: user.displayName,
+    username: user.username,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    profileUrl: user.profileUrl,
+    timeZone: null,
+    locale: null,
+    active: user.state ? user.state === 'active' : null,
+    accountType: null,
+    groups: [],
+    applicationRoles: [],
+  };
 }
 
 export function jiraUserToSourceUser(connectionId: string, user: JiraUser): SourceUser {
@@ -228,6 +306,7 @@ export async function readStoredSourceUsers(connectionId?: string): Promise<Stor
         const parsed = SourceUser.safeParse(row);
         if (!parsed.success) return null;
         if (parsed.data.externalId.startsWith('legacy:')) return null;
+        if (isServiceAccount(parsed.data)) return null;
         return {
           ...parsed.data,
           storageKey: String(row.storageKey),
@@ -241,19 +320,42 @@ export async function readStoredSourceUsers(connectionId?: string): Promise<Stor
 }
 
 export async function upsertStoredSourceUsers(users: SourceUser[]): Promise<void> {
-  if (users.length === 0) return;
+  const kept = users.filter((user) => !isServiceAccount(user));
+  if (kept.length === 0) return;
   const db = await openDb();
   const storedAt = new Date().toISOString();
   try {
     const tx = db.transaction(SOURCE_USERS_STORE, 'readwrite');
     const store = tx.objectStore(SOURCE_USERS_STORE);
-    for (const user of users) {
+    for (const user of kept) {
       const row: StoredSourceUser = {
         ...user,
         storageKey: sourceUserStorageKey(user.connectionId, user.kind, user.externalId),
         storedAt,
       };
       store.put(row);
+    }
+    await transactionDone(tx);
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteJunkSourceUsers(): Promise<void> {
+  const db = await openDb();
+  try {
+    const tx = db.transaction(SOURCE_USERS_STORE, 'readwrite');
+    const store = tx.objectStore(SOURCE_USERS_STORE);
+    const rows = await requestToPromise(store.getAll());
+    for (const row of rows) {
+      const parsed = SourceUser.safeParse(row);
+      if (
+        !parsed.success ||
+        isServiceAccount(parsed.data) ||
+        parsed.data.externalId.startsWith('legacy:')
+      ) {
+        store.delete(String(row.storageKey ?? ''));
+      }
     }
     await transactionDone(tx);
   } finally {
@@ -276,21 +378,269 @@ export async function deleteLegacySourceUsers(): Promise<void> {
   }
 }
 
-export async function clearStoredJiraIssues(connectionId: string): Promise<void> {
+async function readStoreByConnection<T>(
+  storeName: string,
+  connectionId: string | undefined,
+  parse: (row: Record<string, unknown>) => T | null,
+  compare?: (left: T, right: T) => number,
+): Promise<T[]> {
   const db = await openDb();
   try {
-    const tx = db.transaction([ISSUES_STORE, META_STORE, SOURCE_USERS_STORE], 'readwrite');
-    const issueStore = tx.objectStore(ISSUES_STORE);
-    const existing = await requestToPromise(
-      issueStore.index('connectionId').getAllKeys(connectionId),
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    const rows = connectionId
+      ? await requestToPromise(store.index('connectionId').getAll(connectionId))
+      : await requestToPromise(store.getAll());
+    await transactionDone(tx);
+    const parsed = rows
+      .map((row) => parse(row as Record<string, unknown>))
+      .filter((row): row is T => row !== null);
+    return compare ? parsed.sort(compare) : parsed;
+  } finally {
+    db.close();
+  }
+}
+
+async function upsertStoreRows(
+  storeName: string,
+  rows: Array<Record<string, unknown>>,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const db = await openDb();
+  try {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    for (const row of rows) store.put(row);
+    await transactionDone(tx);
+  } finally {
+    db.close();
+  }
+}
+
+async function countStoreByConnection(storeName: string, connectionId: string): Promise<number> {
+  const db = await openDb();
+  try {
+    const tx = db.transaction(storeName, 'readonly');
+    const count = await requestToPromise(
+      tx.objectStore(storeName).index('connectionId').count(connectionId),
     );
-    for (const key of existing) issueStore.delete(key);
+    await transactionDone(tx);
+    return count;
+  } finally {
+    db.close();
+  }
+}
+
+function storedMeta<T>(row: Record<string, unknown>, data: T) {
+  return {
+    ...data,
+    storageKey: String(row.storageKey),
+    connectionId: String(row.connectionId),
+    storedAt: String(row.storedAt),
+  };
+}
+
+export async function readStoredGitLabProjects(
+  connectionId?: string,
+): Promise<StoredGitLabProject[]> {
+  return readStoreByConnection(
+    GITLAB_PROJECTS_STORE,
+    connectionId,
+    (row) => {
+      const parsed = GitLabProject.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => (right.lastActivityAt ?? '').localeCompare(left.lastActivityAt ?? ''),
+  );
+}
+
+export async function readStoredGitLabBranches(
+  connectionId?: string,
+): Promise<StoredGitLabBranch[]> {
+  return readStoreByConnection(
+    GITLAB_BRANCHES_STORE,
+    connectionId,
+    (row) => {
+      const parsed = GitLabBranch.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => (right.committedAt ?? '').localeCompare(left.committedAt ?? ''),
+  );
+}
+
+export async function readStoredGitLabMergeRequests(
+  connectionId?: string,
+): Promise<StoredGitLabMergeRequest[]> {
+  return readStoreByConnection(
+    GITLAB_MRS_STORE,
+    connectionId,
+    (row) => {
+      const parsed = GitLabMergeRequest.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => (right.updatedAt ?? '').localeCompare(left.updatedAt ?? ''),
+  );
+}
+
+export async function readStoredGitLabPipelines(
+  connectionId?: string,
+): Promise<StoredGitLabPipeline[]> {
+  return readStoreByConnection(
+    GITLAB_PIPELINES_STORE,
+    connectionId,
+    (row) => {
+      const parsed = GitLabPipeline.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => (right.updatedAt ?? '').localeCompare(left.updatedAt ?? ''),
+  );
+}
+
+export async function upsertStoredGitLabProjects(
+  connectionId: string,
+  projects: GitLabProject[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    GITLAB_PROJECTS_STORE,
+    projects.map((project) => ({
+      ...project,
+      storageKey: `${connectionId}:${project.id}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function upsertStoredGitLabBranches(
+  connectionId: string,
+  branches: GitLabBranch[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    GITLAB_BRANCHES_STORE,
+    branches.map((branch) => ({
+      ...branch,
+      storageKey: `${connectionId}:${branch.projectId}:${branch.name}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function upsertStoredGitLabMergeRequests(
+  connectionId: string,
+  mergeRequests: GitLabMergeRequest[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    GITLAB_MRS_STORE,
+    mergeRequests.map((mergeRequest) => ({
+      ...mergeRequest,
+      storageKey: `${connectionId}:${mergeRequest.id}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function upsertStoredGitLabPipelines(
+  connectionId: string,
+  pipelines: GitLabPipeline[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    GITLAB_PIPELINES_STORE,
+    pipelines.map((pipeline) => ({
+      ...pipeline,
+      storageKey: `${connectionId}:${pipeline.id}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function countStoredGitLabProjects(connectionId: string): Promise<number> {
+  return countStoreByConnection(GITLAB_PROJECTS_STORE, connectionId);
+}
+
+export async function countStoredGitLabBranches(connectionId: string): Promise<number> {
+  return countStoreByConnection(GITLAB_BRANCHES_STORE, connectionId);
+}
+
+export async function countStoredGitLabMergeRequests(connectionId: string): Promise<number> {
+  return countStoreByConnection(GITLAB_MRS_STORE, connectionId);
+}
+
+export async function countStoredGitLabPipelines(connectionId: string): Promise<number> {
+  return countStoreByConnection(GITLAB_PIPELINES_STORE, connectionId);
+}
+
+export async function readGitLabSyncMeta(connectionId: string): Promise<GitLabSyncMeta | null> {
+  const db = await openDb();
+  try {
+    const tx = db.transaction(META_STORE, 'readonly');
+    const row = await requestToPromise(tx.objectStore(META_STORE).get(connectionId));
+    await transactionDone(tx);
+    if (!row) return null;
+    return row as GitLabSyncMeta;
+  } finally {
+    db.close();
+  }
+}
+
+export async function writeGitLabSyncMeta(
+  connectionId: string,
+  meta: Omit<GitLabSyncMeta, 'connectionId'>,
+): Promise<GitLabSyncMeta> {
+  const db = await openDb();
+  const row: GitLabSyncMeta = { connectionId, ...meta };
+  try {
+    const tx = db.transaction(META_STORE, 'readwrite');
+    tx.objectStore(META_STORE).put(row);
+    await transactionDone(tx);
+    return row;
+  } finally {
+    db.close();
+  }
+}
+
+async function deleteStoreByConnection(
+  tx: IDBTransaction,
+  storeName: string,
+  connectionId: string,
+): Promise<void> {
+  const store = tx.objectStore(storeName);
+  const keys = await requestToPromise(store.index('connectionId').getAllKeys(connectionId));
+  for (const key of keys) store.delete(key);
+}
+
+export async function clearStoredJiraIssues(connectionId: string): Promise<void> {
+  await clearStoredConnectionData(connectionId);
+}
+
+export async function clearStoredConnectionData(connectionId: string): Promise<void> {
+  const db = await openDb();
+  try {
+    const tx = db.transaction(
+      [
+        ISSUES_STORE,
+        META_STORE,
+        SOURCE_USERS_STORE,
+        GITLAB_PROJECTS_STORE,
+        GITLAB_BRANCHES_STORE,
+        GITLAB_MRS_STORE,
+        GITLAB_PIPELINES_STORE,
+      ],
+      'readwrite',
+    );
+    await deleteStoreByConnection(tx, ISSUES_STORE, connectionId);
     tx.objectStore(META_STORE).delete(connectionId);
-    const userStore = tx.objectStore(SOURCE_USERS_STORE);
-    const userKeys = await requestToPromise(
-      userStore.index('connectionId').getAllKeys(connectionId),
-    );
-    for (const key of userKeys) userStore.delete(key);
+    await deleteStoreByConnection(tx, SOURCE_USERS_STORE, connectionId);
+    await deleteStoreByConnection(tx, GITLAB_PROJECTS_STORE, connectionId);
+    await deleteStoreByConnection(tx, GITLAB_BRANCHES_STORE, connectionId);
+    await deleteStoreByConnection(tx, GITLAB_MRS_STORE, connectionId);
+    await deleteStoreByConnection(tx, GITLAB_PIPELINES_STORE, connectionId);
     await transactionDone(tx);
   } finally {
     db.close();
