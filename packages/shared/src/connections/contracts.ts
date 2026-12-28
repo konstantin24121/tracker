@@ -54,6 +54,12 @@ export const ConnectGitLabTokenBody = z.object({
 });
 export type ConnectGitLabTokenBody = z.infer<typeof ConnectGitLabTokenBody>;
 
+export const ConnectSlackTokenBody = z.object({
+  baseUrl: z.url(),
+  apiToken: z.string().min(1),
+});
+export type ConnectSlackTokenBody = z.infer<typeof ConnectSlackTokenBody>;
+
 /** Коды ошибок OAuth коннекшена: передаются во фронтенд через `?connectionError=`. */
 export const ConnectionErrorCode = z.enum([
   'oauth_denied',
@@ -306,3 +312,104 @@ export const GitLabUsersResponse = z.object({
   isLast: z.boolean(),
 });
 export type GitLabUsersResponse = z.infer<typeof GitLabUsersResponse>;
+
+/** Профиль пользователя Slack: поля Web API, которые кладём в локальную базу. */
+export const SlackUser = z.object({
+  id: z.string(),
+  username: z.string(),
+  displayName: z.string(),
+  email: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  profileUrl: z.string().nullable(),
+  timeZone: z.string().nullable(),
+  locale: z.string().nullable(),
+  active: z.boolean().nullable(),
+  accountType: z.string().nullable(),
+});
+export type SlackUser = z.infer<typeof SlackUser>;
+
+export const SlackMyselfResponse = SlackUser;
+export type SlackMyselfResponse = SlackUser;
+
+export const SlackChannel = z.object({
+  id: z.string(),
+  name: z.string(),
+  isPrivate: z.boolean(),
+  isIm: z.boolean(),
+  isMpim: z.boolean(),
+  memberCount: z.number().nullable(),
+  updatedAt: z.string().nullable(),
+  url: z.url().nullable(),
+});
+export type SlackChannel = z.infer<typeof SlackChannel>;
+
+export const SlackChannelsResponse = z.object({
+  channels: z.array(SlackChannel),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type SlackChannelsResponse = z.infer<typeof SlackChannelsResponse>;
+
+export const SlackMessage = z.object({
+  id: z.string(),
+  channelId: z.string(),
+  channelName: z.string().nullable(),
+  ts: z.string(),
+  threadTs: z.string().nullable(),
+  userId: z.string().nullable(),
+  user: SlackUser.nullable(),
+  text: z.string(),
+  replyCount: z.number().nullable(),
+  updatedAt: z.string().nullable(),
+  url: z.url().nullable(),
+  linkedUrls: z.array(z.string()),
+});
+export type SlackMessage = z.infer<typeof SlackMessage>;
+
+export const SlackMessagesResponse = z.object({
+  messages: z.array(SlackMessage),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type SlackMessagesResponse = z.infer<typeof SlackMessagesResponse>;
+
+export const SlackThreadResponse = z.object({
+  messages: z.array(SlackMessage),
+});
+export type SlackThreadResponse = z.infer<typeof SlackThreadResponse>;
+
+export const SlackSearchQuery = z.object({
+  approved: approvedQuery,
+  query: z.string().min(1),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type SlackSearchQuery = z.infer<typeof SlackSearchQuery>;
+
+export const SlackSearchResponse = z.object({
+  messages: z.array(SlackMessage),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type SlackSearchResponse = z.infer<typeof SlackSearchResponse>;
+
+export const SlackPageQuery = z.object({
+  approved: approvedQuery,
+  updatedSince: z.iso.datetime().optional(),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type SlackPageQuery = z.infer<typeof SlackPageQuery>;
+
+export const SlackUsersQuery = z.object({
+  approved: approvedQuery,
+  ids: z.string().min(1).optional(),
+  search: z.string().min(1).optional(),
+  nextPageToken: z.string().min(1).optional(),
+});
+export type SlackUsersQuery = z.infer<typeof SlackUsersQuery>;
+
+export const SlackUsersResponse = z.object({
+  users: z.array(SlackUser),
+  nextPageToken: z.string().nullable(),
+  isLast: z.boolean(),
+});
+export type SlackUsersResponse = z.infer<typeof SlackUsersResponse>;

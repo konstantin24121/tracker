@@ -9,11 +9,14 @@ import {
   GitLabProjectsResponse,
   JiraMyselfResponse,
   JiraProjectsResponse,
+  SlackChannelsResponse,
+  SlackMyselfResponse,
   UserMatches,
   isServiceAccount,
   type ConnectionPermissionMode,
   type ConnectGitLabTokenBody,
   type ConnectJiraTokenBody,
+  type ConnectSlackTokenBody,
   type SourceKind,
 } from '@tacker/shared';
 import { apiRequest } from '../api/client';
@@ -22,18 +25,23 @@ import {
   clearStoredConnectionData,
   gitlabUserToSourceUser,
   jiraUserToSourceUser,
+  slackUserToSourceUser,
   readGitLabSyncMeta,
   readJiraSyncMeta,
+  readSlackSyncMeta,
   readStoredGitLabBranches,
   readStoredGitLabMergeRequests,
   readStoredGitLabPipelines,
   readStoredGitLabProjects,
+  readStoredSlackChannels,
+  readStoredSlackMessages,
   deleteJunkSourceUsers,
   readStoredJiraIssues,
   readStoredSourceUsers,
 } from '../storage/localDb';
 import { syncGitLab, type GitLabSyncProgress } from './syncGitLab.js';
 import { syncJiraIssues, type JiraSyncProgress } from './syncJiraIssues.js';
+import { syncSlack, type SlackSyncProgress } from './syncSlack.js';
 import { syncPeopleDirectory } from '../people/syncPeopleDirectory.js';
 
 export const connectionsQueryKey = ['connections'] as const;
@@ -41,6 +49,8 @@ export const jiraIssuesQueryKey = (connectionId: string | undefined) =>
   ['local', 'jira-issues', connectionId] as const;
 export const gitlabDataQueryKey = (connectionId: string | undefined) =>
   ['local', 'gitlab-data', connectionId] as const;
+export const slackDataQueryKey = (connectionId: string | undefined) =>
+  ['local', 'slack-data', connectionId] as const;
 export const peopleQueryKey = ['local', 'people'] as const;
 export const peopleDirectorySyncKey = ['local', 'people-directory'] as const;
 export const sourceUsersQueryKey = (connectionId: string | undefined) =>
@@ -91,6 +101,7 @@ export function useDisconnectConnection(connectionId: string | undefined) {
       queryClient.invalidateQueries({ queryKey: connectionsQueryKey });
       queryClient.invalidateQueries({ queryKey: ['local', 'jira-issues'] });
       queryClient.invalidateQueries({ queryKey: ['local', 'gitlab-data'] });
+      queryClient.invalidateQueries({ queryKey: ['local', 'slack-data'] });
       queryClient.invalidateQueries({ queryKey: peopleQueryKey });
       queryClient.invalidateQueries({ queryKey: ['local', 'source-users'] });
     },
@@ -115,6 +126,19 @@ export function useConnectGitLabToken() {
   return useMutation({
     mutationFn: (body: ConnectGitLabTokenBody) =>
       apiRequest(ApiRoutes.connections.gitlabToken, ConnectionResponse, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: connectionsQueryKey }),
+  });
+}
+
+export function useConnectSlackToken() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ConnectSlackTokenBody) =>
+      apiRequest(ApiRoutes.connections.slackToken, ConnectionResponse, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
@@ -158,6 +182,24 @@ export function useGitLabProjects(connectionId: string | undefined, enabled: boo
   });
 }
 
+export function useSlackMyself(connectionId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['connections', connectionId, 'slack', 'myself'],
+    enabled: Boolean(connectionId) && enabled,
+    queryFn: () =>
+      apiRequest(ApiRoutes.connections.slackMyself(connectionId!), SlackMyselfResponse),
+  });
+}
+
+export function useSlackChannels(connectionId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['connections', connectionId, 'slack', 'channels'],
+    enabled: Boolean(connectionId) && enabled,
+    queryFn: () =>
+      apiRequest(ApiRoutes.connections.slackChannels(connectionId!), SlackChannelsResponse),
+  });
+}
+
 export function useStoredJiraIssues(connectionId: string | undefined) {
   return useQuery({
     queryKey: jiraIssuesQueryKey(connectionId),
@@ -177,6 +219,21 @@ export function useStoredSourceUsers(connectionId: string | undefined) {
     queryKey: sourceUsersQueryKey(connectionId),
     enabled: Boolean(connectionId),
     queryFn: () => readStoredSourceUsers(connectionId),
+  });
+}
+
+export function useStoredSlackData(connectionId: string | undefined) {
+  return useQuery({
+    queryKey: slackDataQueryKey(connectionId),
+    enabled: Boolean(connectionId),
+    queryFn: async () => {
+      const [channels, messages, meta] = await Promise.all([
+        readStoredSlackChannels(connectionId),
+        readStoredSlackMessages(connectionId),
+        connectionId ? readSlackSyncMeta(connectionId) : Promise.resolve(null),
+      ]);
+      return { channels, messages, meta };
+    },
   });
 }
 
@@ -228,6 +285,12 @@ export function usePeopleDirectory() {
             fallback.set(`${sourceUser.connectionId}:${sourceUser.externalId}`, sourceUser);
           }
         }
+        for (const message of await readStoredSlackMessages()) {
+          if (!message.user) continue;
+          const sourceUser = slackUserToSourceUser(message.connectionId, message.user);
+          if (isServiceAccount(sourceUser)) continue;
+          fallback.set(`${sourceUser.connectionId}:${sourceUser.externalId}`, sourceUser);
+        }
       }
       const users = stored.length > 0 ? stored : [...fallback.values()];
       let manual: UserMatches['matches'] = [];
@@ -271,6 +334,7 @@ export function useSyncJiraIssues(connectionId: string | undefined) {
 export function useSyncPeopleDirectory(options: {
   jiraConnectionId?: string;
   gitlabConnectionId?: string;
+  slackConnectionId?: string;
 }) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -278,8 +342,10 @@ export function useSyncPeopleDirectory(options: {
       syncPeopleDirectory({
         jiraConnectionId: options.jiraConnectionId,
         gitlabConnectionId: options.gitlabConnectionId,
+        slackConnectionId: options.slackConnectionId,
         jiraApproved: Boolean(approved),
         gitlabApproved: Boolean(approved),
+        slackApproved: Boolean(approved),
         onPageSaved: () => {
           void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
           void queryClient.invalidateQueries({ queryKey: ['local', 'source-users'] });
@@ -290,6 +356,32 @@ export function useSyncPeopleDirectory(options: {
       void queryClient.invalidateQueries({ queryKey: ['local', 'source-users'] });
     },
   });
+}
+
+export function useSyncSlack(connectionId: string | undefined) {
+  const queryClient = useQueryClient();
+  const [progress, setProgress] = useState<SlackSyncProgress | null>(null);
+  const mutation = useMutation({
+    mutationFn: async (approved?: boolean) => {
+      if (!connectionId) throw new Error('connectionId is required');
+      return syncSlack({
+        connectionId,
+        approved: Boolean(approved),
+        onProgress: setProgress,
+        onPageSaved: () => {
+          void queryClient.invalidateQueries({ queryKey: slackDataQueryKey(connectionId) });
+          void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+          void queryClient.invalidateQueries({ queryKey: sourceUsersQueryKey(connectionId) });
+        },
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: slackDataQueryKey(connectionId) });
+      void queryClient.invalidateQueries({ queryKey: peopleQueryKey });
+      void queryClient.invalidateQueries({ queryKey: sourceUsersQueryKey(connectionId) });
+    },
+  });
+  return { ...mutation, progress };
 }
 
 export function useSyncGitLab(connectionId: string | undefined) {

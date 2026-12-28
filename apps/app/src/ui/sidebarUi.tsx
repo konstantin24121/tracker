@@ -3,7 +3,6 @@ import { createContext, useContext } from 'react';
 export type SidebarUi = {
   compact: boolean;
   open: boolean;
-  pinned: boolean;
   onToggleEnter: () => void;
   onToggleLeave: () => void;
   onSidebarEnter: () => void;

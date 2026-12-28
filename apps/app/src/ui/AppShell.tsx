@@ -25,7 +25,6 @@ export function AppShell({
     typeof window !== 'undefined' ? window.matchMedia(COMPACT_QUERY).matches : false,
   );
   const [hovered, setHovered] = useState(false);
-  const [pinned, setPinned] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const closeTimer = useRef<number | null>(null);
 
@@ -36,7 +35,6 @@ export function AppShell({
       setCompact(next);
       if (!next) {
         setHovered(false);
-        setPinned(false);
       }
     };
     sync();
@@ -70,7 +68,7 @@ export function AppShell({
     }, readDurationMs('--duration-normal'));
   };
 
-  const open = compact ? hovered || pinned : !collapsed;
+  const open = compact ? hovered : !collapsed;
   const docked = !compact && open;
 
   return (
@@ -78,14 +76,12 @@ export function AppShell({
       value={{
         compact,
         open,
-        pinned,
         onToggleEnter: compact ? openSidebar : () => undefined,
         onToggleLeave: compact ? scheduleClose : () => undefined,
         onSidebarEnter: compact ? openSidebar : () => undefined,
         onSidebarLeave: compact ? scheduleClose : () => undefined,
         onToggleClick: () => {
-          if (compact) setPinned((value) => !value);
-          else setCollapsed((value) => !value);
+          if (!compact) setCollapsed((value) => !value);
         },
       }}
     >

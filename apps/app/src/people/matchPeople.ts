@@ -244,7 +244,9 @@ export function matchPeople(users: SourceUser[], manual: UserMatchProfile[] = []
   applyManualMatches(
     users,
     parent,
-    manual.map((profile) => profile.accounts).filter((accounts) => Object.keys(accounts).length >= 2),
+    manual
+      .map((profile) => profile.accounts)
+      .filter((accounts) => Object.keys(accounts).length >= 2),
   );
 
   const byEmail = new Map<string, number[]>();
@@ -315,10 +317,9 @@ export function matchPeople(users: SourceUser[], manual: UserMatchProfile[] = []
     groups.set(root, list);
   });
 
-  return applyStoredAvatars(
-    [...groups.values()].map(toPerson),
-    manual,
-  ).sort((left, right) => left.displayName.localeCompare(right.displayName));
+  return applyStoredAvatars([...groups.values()].map(toPerson), manual).sort((left, right) =>
+    left.displayName.localeCompare(right.displayName),
+  );
 }
 
 export function indexPeopleByIdentity(people: Person[]): Map<string, Person> {
@@ -357,6 +358,50 @@ export function personFromGitLabUser(
     locale: null,
     active: user.state ? user.state === 'active' : null,
     accountType: null,
+    groups: [],
+    applicationRoles: [],
+  };
+  return (
+    directory.get(sourceUserIdentityKey(identity)) ?? {
+      id: sourceUserIdentityKey(identity),
+      displayName: identity.displayName,
+      emails: unique([normalizeEmail(identity.email)]),
+      usernames: unique([normalizeNick(identity.username)]),
+      avatarUrl: identity.avatarUrl,
+      identities: [identity],
+    }
+  );
+}
+
+export function personFromSlackUser(
+  connectionId: string,
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    timeZone: string | null;
+    locale: string | null;
+    active: boolean | null;
+    accountType: string | null;
+  },
+  directory: Map<string, Person>,
+): Person {
+  const identity: SourceUser = {
+    kind: 'slack',
+    connectionId,
+    externalId: user.id,
+    displayName: user.displayName,
+    username: user.username,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    profileUrl: user.profileUrl,
+    timeZone: user.timeZone,
+    locale: user.locale,
+    active: user.active,
+    accountType: user.accountType,
     groups: [],
     applicationRoles: [],
   };

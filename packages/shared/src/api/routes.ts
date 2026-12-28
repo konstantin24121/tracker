@@ -33,6 +33,17 @@ export const ApiRoutes = {
     gitlabPipelines: (id: string, projectId: string) =>
       `/api/connections/${id}/gitlab/projects/${projectId}/pipelines`,
     gitlabUsers: (id: string) => `/api/connections/${id}/gitlab/users`,
+    slackOAuthStart: '/api/connections/slack/oauth/start',
+    slackOAuthCallback: '/api/connections/slack/oauth/callback',
+    slackToken: '/api/connections/slack/token',
+    slackMyself: (id: string) => `/api/connections/${id}/slack/myself`,
+    slackChannels: (id: string) => `/api/connections/${id}/slack/channels`,
+    slackMessages: (id: string, channelId: string) =>
+      `/api/connections/${id}/slack/channels/${channelId}/messages`,
+    slackThread: (id: string, channelId: string, threadTs: string) =>
+      `/api/connections/${id}/slack/channels/${channelId}/threads/${threadTs}`,
+    slackSearch: (id: string) => `/api/connections/${id}/slack/search`,
+    slackUsers: (id: string) => `/api/connections/${id}/slack/users`,
   },
 } as const;
 
@@ -44,4 +55,5 @@ export const PublicApiRoutes: readonly string[] = [
   ApiRoutes.auth.refresh,
   ApiRoutes.auth.logout,
   ApiRoutes.connections.jiraOAuthCallback,
+  ApiRoutes.connections.slackOAuthCallback,
 ];

@@ -33,7 +33,6 @@ export const dictionaryEn = {
   'auth.serverUnreachable': 'Could not reach the server',
 
   'home.section.flows': 'Flows',
-  'home.section.tasks': 'Tasks',
   'home.section.team': 'Team',
   'home.section.connections': 'Connections',
   'home.newFlow': 'New flow',
@@ -51,49 +50,18 @@ export const dictionaryEn = {
   'home.flowsGreeting': 'Hello, {{name}}',
   'home.flowsEmptyDescription':
     'There are no flows yet. Describe your process below, and the agent will place tasks on stages and check requirements.',
-  'home.tasksEmptyTitle': 'No tasks yet',
-  'home.tasksEmptyDescription':
-    'When the first flow and sync are in place, a board by stage will appear here.',
   'home.connectionsEmptyTitle': 'No connections',
   'home.connectionsEmptyDescription':
     'Jira, GitLab, and Slack are connected separately. Tokens will not be sent to the frontend.',
 
-  'tasks.jiraTitle': 'Jira issues',
-  'tasks.gitlabTitle': 'GitLab merge requests',
-  'tasks.localHint': 'Pulled issues are stored in this browser, not on the Tacker server.',
-  'tasks.gitlabLocalHint':
-    'Pulled repositories, branches, merge requests, and builds are stored in this browser, not on the Tacker server.',
-  'tasks.localBadge': 'Local database',
-  'tasks.syncedAt': '{{count}} issues · updated {{time}}',
-  'tasks.gitlabSyncedAt':
-    '{{mergeRequests}} merge requests · {{projects}} repositories · updated {{time}}',
-  'tasks.connectTitle': 'Connect a source to see tasks',
-  'tasks.connectDescription':
-    'Authorize Jira or GitLab. Tacker will read the work you can access and keep the snapshot in this browser.',
   'tasks.syncFailed': 'Could not pull issues from Jira. Check the connection and permissions.',
   'tasks.gitlabSyncFailed':
     'Could not pull data from GitLab. Check the connection and permissions.',
+  'tasks.slackSyncFailed': 'Could not pull data from Slack. Check the connection and permissions.',
   'tasks.needsApproval': 'Listing Jira issues needs your approval.',
   'tasks.gitlabNeedsApproval': 'Listing GitLab data needs your approval.',
+  'tasks.slackNeedsApproval': 'Listing Slack data needs your approval.',
   'tasks.approve': 'Approve and pull',
-  'tasks.truncated':
-    'The first full sync stores the latest 5000 issues. Later syncs only pull issues that changed.',
-  'tasks.gitlabTruncated':
-    'The first full sync stores a capped snapshot of repositories, merge requests, branches, and builds. Later syncs only pull records that changed.',
-  'tasks.emptyConnected': 'Jira is connected, but no accessible issues were returned.',
-  'tasks.gitlabEmptyConnected':
-    'GitLab is connected, but no accessible repositories or merge requests were returned.',
-  'tasks.column.key': 'Key',
-  'tasks.column.mergeRequest': 'Merge request',
-  'tasks.column.repository': 'Repository',
-  'tasks.column.branch': 'Branch',
-  'tasks.column.build': 'Build',
-  'tasks.column.defaultBranch': 'Default branch',
-  'tasks.column.summary': 'Summary',
-  'tasks.column.status': 'Status',
-  'tasks.column.assignee': 'Assignee',
-  'tasks.column.author': 'Author',
-  'tasks.column.updated': 'Updated',
 
   'connections.intro':
     'Connect work accounts so Tacker can read issues through the server. Tokens stay encrypted and never reach the browser. Issue snapshots stay in this browser.',
@@ -104,9 +72,12 @@ export const dictionaryEn = {
   'connections.kind.connector': 'Connector',
   'connections.vendor.jira': 'Atlassian',
   'connections.vendor.gitlab': 'GitLab',
+  'connections.vendor.slack': 'Slack',
   'connections.jiraSummary': 'Search, read, and follow Jira issues with your Atlassian account.',
   'connections.gitlabSummary':
     'Read repositories, branches, merge requests, and builds from GitLab.com or a company GitLab.',
+  'connections.slackSummary':
+    'Read channels, messages, and threads from a Slack workspace with your user token.',
   'connections.back': 'Back to connections',
   'connections.connected': 'Connected',
   'connections.notConnected': 'Not connected',
@@ -120,6 +91,8 @@ export const dictionaryEn = {
     'Search, read, and follow Jira issues with your Atlassian account. Tokens stay on the server.',
   'connections.gitlabDescription':
     'Read repositories, branches, merge requests, and builds from GitLab.com or a self-hosted GitLab on your company domain. Tokens stay on the server.',
+  'connections.slackDescription':
+    'Read channels, messages, threads, and people from a Slack workspace. Tokens stay on the server.',
   'connections.tab.overview': 'Overview',
   'connections.tab.permissions': 'Permissions',
   'connections.tab.synced': 'Synced data',
@@ -150,12 +123,28 @@ export const dictionaryEn = {
   'connections.gitlabTokenSiteInvalid':
     'This GitLab site URL could not be reached. Check the address.',
   'connections.gitlabTokenFailed': 'Could not connect GitLab with this token.',
+  'connections.slackTokenDescription':
+    'Create a Slack app, add a user token with read scopes, then paste the workspace URL and token. The token inherits your Slack access and is stored encrypted on the server.',
+  'connections.slackTokenSite': 'Slack workspace URL',
+  'connections.slackTokenSiteHint': 'Example: https://your-workspace.slack.com',
+  'connections.slackTokenValue': 'User token',
+  'connections.slackTokenValueHint':
+    'Install a Slack app to the workspace and copy the User OAuth Token (xoxp-…). Needed scopes: channels:history, groups:history, im:history, mpim:history, channels:read, groups:read, im:read, mpim:read, users:read, users:read.email, search:read.',
+  'connections.slackTokenInvalid': 'Slack rejected this user token.',
+  'connections.slackTokenSiteInvalid':
+    'This Slack workspace URL could not be reached. Check the address.',
+  'connections.slackTokenFailed': 'Could not connect Slack with this token.',
   'connections.oauthAlternative':
     'Or connect with Atlassian OAuth if it is configured on the server.',
+  'connections.slackOauthAlternative':
+    'Or connect with Slack OAuth if it is configured on the server.',
   'connections.connectOauth': 'Connect with Atlassian',
+  'connections.connectSlackOauth': 'Connect with Slack',
   'connections.authMethod.apiToken': 'API token',
   'connections.authMethod.personalAccessToken': 'Personal access token',
+  'connections.authMethod.userToken': 'User token',
   'connections.authMethod.oauth': 'Atlassian OAuth',
+  'connections.authMethod.slackOauth': 'Slack OAuth',
   'connections.status.active': 'Active',
   'connections.status.invalid': 'Invalid',
   'connections.jiraAccount': 'Signed in as {{name}}',
@@ -171,14 +160,21 @@ export const dictionaryEn = {
   'connections.fact.issuesEmpty': 'Not synced yet',
   'connections.fact.mergeRequests': 'Local merge requests',
   'connections.fact.mergeRequestsValue': '{{count}} stored in this browser',
+  'connections.fact.channels': 'Channels',
+  'connections.fact.messages': 'Local messages',
+  'connections.fact.messagesValue': '{{count}} stored in this browser',
   'connections.openSite': 'Open Jira',
   'connections.openGitLab': 'Open GitLab',
+  'connections.openSlack': 'Open Slack',
   'connections.synced.hint':
     'Issue snapshots and people profiles stay in this browser. Resync pulls the latest data from Jira.',
   'connections.synced.needConnect': 'Connect Jira to see synced data.',
   'connections.gitlabSynced.hint':
     'Repository, branch, merge request, build, and people snapshots stay in this browser. Resync pulls the latest data from GitLab.',
   'connections.gitlabSynced.needConnect': 'Connect GitLab to see synced data.',
+  'connections.slackSynced.hint':
+    'Channel, message, and people snapshots stay in this browser. Resync pulls the latest data from Slack.',
+  'connections.slackSynced.needConnect': 'Connect Slack to see synced data.',
   'connections.synced.column.data': 'Data',
   'connections.synced.column.status': 'Status',
   'connections.synced.column.lastSync': 'Last sync',
@@ -187,6 +183,8 @@ export const dictionaryEn = {
   'connections.synced.branches': 'Branches',
   'connections.synced.mergeRequests': 'Merge requests',
   'connections.synced.builds': 'Builds',
+  'connections.synced.channels': 'Channels',
+  'connections.synced.messages': 'Messages',
   'connections.synced.users': 'Users',
   'connections.synced.stored': '{{count}} stored',
   'connections.synced.empty': 'Not synced yet',
@@ -233,6 +231,22 @@ export const dictionaryEn = {
     'Changed records · repository {{page}} · {{count}} received',
   'connections.gitlabSync.peoplePending':
     'Collecting people from merge requests and matching them by email and nickname.',
+  'connections.slackSync.full':
+    'No previous sync mark. Pulling every accessible channel and message.',
+  'connections.slackSync.incremental':
+    'Last sync {{time}}. Pulling Slack messages changed since then.',
+  'connections.slackSync.readLocalFull':
+    'No mark found. Pulling the full accessible Slack snapshot.',
+  'connections.slackSync.step.channels': 'Fetch channels from Slack',
+  'connections.slackSync.step.messages': 'Fetch messages from Slack',
+  'connections.slackSync.fetchFull': 'Full pull · page {{page}} · {{count}} records received',
+  'connections.slackSync.fetchIncremental': 'Changed records · page {{page}} · {{count}} received',
+  'connections.slackSync.fetchChannelFull':
+    'Full pull · channel {{page}} · {{count}} records received',
+  'connections.slackSync.fetchChannelIncremental':
+    'Changed records · channel {{page}} · {{count}} received',
+  'connections.slackSync.peoplePending':
+    'Collecting people from messages and matching them by email and nickname.',
   'connections.sync.waiting': 'Waiting',
   'connections.sync.state.active': 'In progress',
   'connections.sync.state.done': 'Done',
@@ -243,17 +257,24 @@ export const dictionaryEn = {
   'connections.jiraCheckFailed': 'Could not read the Jira account. Reconnect if this continues.',
   'connections.gitlabCheckFailed':
     'Could not read the GitLab account. Reconnect if this continues.',
+  'connections.slackCheckFailed': 'Could not read the Slack account. Reconnect if this continues.',
   'connections.invalidCredentials':
     'Jira rejected the saved credentials. Connect the account again.',
   'connections.gitlabInvalidCredentials':
     'GitLab rejected the saved credentials. Connect the account again.',
+  'connections.slackInvalidCredentials':
+    'Slack rejected the saved credentials. Connect the account again.',
   'connections.permissionsHint':
     'The API token can open the same Jira issues as your account. Choose when Tacker may call each operation: Always allow runs without asking; Needs approval waits for confirmation.',
   'connections.gitlabPermissionsHint':
     'The personal access token can open the same GitLab projects as your account. Choose when Tacker may call each operation: Always allow runs without asking; Needs approval waits for confirmation.',
+  'connections.slackPermissionsHint':
+    'The user token can open the same Slack channels as your account. Choose when Tacker may call each operation: Always allow runs without asking; Needs approval waits for confirmation.',
   'connections.permissionsNeedConnect': 'Connect Jira to configure permissions for this account.',
   'connections.gitlabPermissionsNeedConnect':
     'Connect GitLab to configure permissions for this account.',
+  'connections.slackPermissionsNeedConnect':
+    'Connect Slack to configure permissions for this account.',
   'connections.permission.alwaysAllow': 'Always allow',
   'connections.permission.needsApproval': 'Needs approval',
   'connections.operation.jiraMyself': 'Get current user',
@@ -289,6 +310,21 @@ export const dictionaryEn = {
   'connections.operation.gitlabListUsers': 'Read GitLab people',
   'connections.operation.gitlabListUsersHint':
     'Read GitLab user profiles so Tacker can keep a local people directory and match the same person across sources.',
+  'connections.operation.slackMyself': 'Get current user',
+  'connections.operation.slackMyselfHint': 'Read the connected Slack profile.',
+  'connections.operation.slackListChannels': 'List channels',
+  'connections.operation.slackListChannelsHint':
+    'Read channels, group messages, and direct messages available to the connected account.',
+  'connections.operation.slackListMessages': 'List messages',
+  'connections.operation.slackListMessagesHint':
+    'Read messages of one Slack channel, including only those posted since the last sync.',
+  'connections.operation.slackGetThread': 'Get thread',
+  'connections.operation.slackGetThreadHint': 'Read replies of one Slack thread.',
+  'connections.operation.slackSearchMessages': 'Search messages',
+  'connections.operation.slackSearchMessagesHint': 'Search Slack messages with a query.',
+  'connections.operation.slackListUsers': 'Read Slack people',
+  'connections.operation.slackListUsersHint':
+    'Read Slack user profiles so Tacker can keep a local people directory and match the same person across sources.',
   'connections.operation.unknown': 'Operation',
 
   'people.openCard': 'Open {{name}}',
@@ -305,20 +341,20 @@ export const dictionaryEn = {
   'people.fact.yes': 'Yes',
   'people.fact.no': 'No',
 
-  'team.hint':
-    'Manual matches are saved to your account and stay after sync and on other devices.',
+  'team.hint': 'Manual matches are saved to your account and stay after sync and on other devices.',
   'team.localBadge': 'Local database',
   'team.search': 'Search people',
   'team.emptySearch': 'No people match this search.',
   'team.connectTitle': 'Connect a source to see the team',
   'team.connectDescription':
-    'Authorize Jira or GitLab. Tacker will read people profiles and match accounts across sources.',
+    'Authorize Jira, GitLab, or Slack. Tacker will read people profiles and match accounts across sources.',
   'team.emptyTitle': 'No people yet',
   'team.emptyDescription':
     'People appear here after Tacker reads accounts from connected sources. You can match accounts by hand.',
-  'team.syncFailed': 'Could not read people from Jira or GitLab. Check the connection and permissions.',
+  'team.syncFailed':
+    'Could not read people from Jira, GitLab, or Slack. Check the connection and permissions.',
   'team.needsApproval': 'Reading people profiles needs your approval.',
-  'team.updating': 'Updating people from Jira and GitLab…',
+  'team.updating': 'Updating people from connected sources…',
   'team.summary': '{{matched}} matched, {{unmatched}} unmatched',
   'team.tab.all': 'All',
   'team.tab.matched': 'Matched',
@@ -352,6 +388,13 @@ export const dictionaryEn = {
   'connections.error.oauth_exchange_failed': 'Atlassian did not confirm the connection. Try again.',
   'connections.error.oauth_not_configured': 'Jira OAuth is not configured on the server.',
   'connections.error.oauth_no_site': 'No Jira site is available for this Atlassian account.',
+  'connections.slackError.oauth_denied': 'Slack connection was cancelled.',
+  'connections.slackError.oauth_state_mismatch':
+    'The Slack connection session has expired. Try again.',
+  'connections.slackError.oauth_exchange_failed':
+    'Slack did not confirm the connection. Try again.',
+  'connections.slackError.oauth_not_configured': 'Slack OAuth is not configured on the server.',
+  'connections.slackError.oauth_no_site': 'No Slack workspace is available for this account.',
   'home.composerPlaceholder': 'Describe your process or ask about tasks',
   'home.composerHint': 'Enter to send, Shift+Enter for a new line',
 

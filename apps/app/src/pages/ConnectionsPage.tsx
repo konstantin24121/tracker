@@ -18,10 +18,10 @@ import {
   TopBar,
 } from '../ui';
 
-const catalogKinds: SourceKind[] = ['jira', 'gitlab'];
+const catalogKinds: SourceKind[] = ['jira', 'gitlab', 'slack'];
 
 const catalogCopy: Record<
-  'jira' | 'gitlab',
+  SourceKind,
   { title: DictionaryKey; vendor: DictionaryKey; summary: DictionaryKey }
 > = {
   jira: {
@@ -34,6 +34,11 @@ const catalogCopy: Record<
     vendor: 'connections.vendor.gitlab',
     summary: 'connections.gitlabSummary',
   },
+  slack: {
+    title: 'source.slack',
+    vendor: 'connections.vendor.slack',
+    summary: 'connections.slackSummary',
+  },
 };
 
 function matchesQuery(
@@ -41,7 +46,6 @@ function matchesQuery(
   query: string,
   t: (key: DictionaryKey) => string,
 ) {
-  if (item.kind !== 'jira' && item.kind !== 'gitlab') return false;
   const copy = catalogCopy[item.kind];
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
@@ -53,10 +57,7 @@ export function ConnectionsPage() {
   const navigate = useNavigate();
   const catalog = useConnectionsCatalog();
   const [query, setQuery] = useState('');
-  const items = (catalog.data?.items ?? []).filter(
-    (item): item is ConnectionCatalogItem & { kind: 'jira' | 'gitlab' } =>
-      catalogKinds.includes(item.kind),
-  );
+  const items = (catalog.data?.items ?? []).filter((item) => catalogKinds.includes(item.kind));
   const visible = useMemo(
     () => items.filter((item) => matchesQuery(item, query, t)),
     [items, query, t],

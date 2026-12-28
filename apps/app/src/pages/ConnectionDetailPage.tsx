@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { SourceKind } from '@tacker/shared';
 import { GitLabConnectionDetail } from './GitLabConnectionDetail.js';
 import { JiraConnectionDetail } from './JiraConnectionDetail.js';
+import { SlackConnectionDetail } from './SlackConnectionDetail.js';
 import { Alert, AppContent, Icon, IconButton, Page, TopBar } from '../ui';
 
 export function ConnectionDetailPage() {
@@ -13,6 +14,7 @@ export function ConnectionDetailPage() {
 
   if (kind.success && kind.data === 'jira') return <JiraConnectionDetail />;
   if (kind.success && kind.data === 'gitlab') return <GitLabConnectionDetail />;
+  if (kind.success && kind.data === 'slack') return <SlackConnectionDetail />;
 
   return (
     <>

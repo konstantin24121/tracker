@@ -34,15 +34,16 @@ export const Person = z.object({
 });
 export type Person = z.infer<typeof Person>;
 
-/** Служебные учётки, удалённые пользователи Jira и боты GitLab в каталог людей не входят. */
+/** Служебные учётки, удалённые пользователи Jira, боты GitLab и боты Slack в каталог людей не входят. */
 export function isServiceAccount(user: {
   username?: string | null;
   displayName: string;
   accountType?: string | null;
 }): boolean {
-  if (user.accountType === 'app') return true;
+  if (user.accountType === 'app' || user.accountType === 'bot') return true;
   const displayName = user.displayName.trim();
   if (displayName === '****') return true;
   if (/^former user$/i.test(displayName)) return true;
+  if (/^slackbot$/i.test(displayName) || /^slackbot$/i.test(user.username ?? '')) return true;
   return /_bot_/i.test(user.username ?? '');
 }

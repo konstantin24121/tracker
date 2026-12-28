@@ -124,8 +124,13 @@ export async function connectionRoutes(
         const doc = byKind.get(kind);
         return {
           kind,
-          oauthConfigured: kind === 'jira' ? config.jiraOauthConfigured : false,
-          tokenAuthSupported: kind === 'jira' || kind === 'gitlab',
+          oauthConfigured:
+            kind === 'jira'
+              ? config.jiraOauthConfigured
+              : kind === 'slack'
+                ? config.slackOauthConfigured
+                : false,
+          tokenAuthSupported: kind === 'jira' || kind === 'gitlab' || kind === 'slack',
           operations: ConnectionOperations[kind],
           connection: doc ? toConnectionDto(doc) : null,
         };

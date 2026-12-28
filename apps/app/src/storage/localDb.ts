@@ -6,12 +6,15 @@ import {
   GitLabUser,
   JiraIssue,
   JiraUser,
+  SlackChannel,
+  SlackMessage,
+  SlackUser,
   SourceUser,
   isServiceAccount,
 } from '@tacker/shared';
 
 const DB_NAME = 'tacker-local';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 const ISSUES_STORE = 'jiraIssues';
 const META_STORE = 'syncMeta';
 const SOURCE_USERS_STORE = 'sourceUsers';
@@ -19,6 +22,8 @@ const GITLAB_PROJECTS_STORE = 'gitlabProjects';
 const GITLAB_BRANCHES_STORE = 'gitlabBranches';
 const GITLAB_MRS_STORE = 'gitlabMergeRequests';
 const GITLAB_PIPELINES_STORE = 'gitlabPipelines';
+const SLACK_CHANNELS_STORE = 'slackChannels';
+const SLACK_MESSAGES_STORE = 'slackMessages';
 
 export interface StoredJiraIssue extends JiraIssue {
   storageKey: string;
@@ -73,6 +78,26 @@ export interface GitLabSyncMeta {
   pipelineCount: number;
 }
 
+export interface StoredSlackChannel extends SlackChannel {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface StoredSlackMessage extends SlackMessage {
+  storageKey: string;
+  connectionId: string;
+  storedAt: string;
+}
+
+export interface SlackSyncMeta {
+  connectionId: string;
+  syncedAt: string;
+  truncated: boolean;
+  channelCount: number;
+  messageCount: number;
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -94,6 +119,8 @@ function openDb(): Promise<IDBDatabase> {
         GITLAB_BRANCHES_STORE,
         GITLAB_MRS_STORE,
         GITLAB_PIPELINES_STORE,
+        SLACK_CHANNELS_STORE,
+        SLACK_MESSAGES_STORE,
       ]) {
         if (!db.objectStoreNames.contains(name)) {
           const store = db.createObjectStore(name, { keyPath: 'storageKey' });
@@ -172,6 +199,25 @@ export function gitlabUserToSourceUser(connectionId: string, user: GitLabUser): 
     locale: null,
     active: user.state ? user.state === 'active' : null,
     accountType: null,
+    groups: [],
+    applicationRoles: [],
+  };
+}
+
+export function slackUserToSourceUser(connectionId: string, user: SlackUser): SourceUser {
+  return {
+    kind: 'slack',
+    connectionId,
+    externalId: user.id,
+    displayName: user.displayName,
+    username: user.username,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    profileUrl: user.profileUrl,
+    timeZone: user.timeZone,
+    locale: user.locale,
+    active: user.active,
+    accountType: user.accountType,
     groups: [],
     applicationRoles: [],
   };
@@ -605,6 +651,103 @@ export async function writeGitLabSyncMeta(
   }
 }
 
+export async function readStoredSlackChannels(
+  connectionId?: string,
+): Promise<StoredSlackChannel[]> {
+  return readStoreByConnection(
+    SLACK_CHANNELS_STORE,
+    connectionId,
+    (row) => {
+      const parsed = SlackChannel.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => left.name.localeCompare(right.name),
+  );
+}
+
+export async function readStoredSlackMessages(
+  connectionId?: string,
+): Promise<StoredSlackMessage[]> {
+  return readStoreByConnection(
+    SLACK_MESSAGES_STORE,
+    connectionId,
+    (row) => {
+      const parsed = SlackMessage.safeParse(row);
+      return parsed.success ? storedMeta(row, parsed.data) : null;
+    },
+    (left, right) => (right.updatedAt ?? '').localeCompare(left.updatedAt ?? ''),
+  );
+}
+
+export async function upsertStoredSlackChannels(
+  connectionId: string,
+  channels: SlackChannel[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    SLACK_CHANNELS_STORE,
+    channels.map((channel) => ({
+      ...channel,
+      storageKey: `${connectionId}:${channel.id}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function upsertStoredSlackMessages(
+  connectionId: string,
+  messages: SlackMessage[],
+): Promise<void> {
+  const storedAt = new Date().toISOString();
+  await upsertStoreRows(
+    SLACK_MESSAGES_STORE,
+    messages.map((message) => ({
+      ...message,
+      storageKey: `${connectionId}:${message.id}`,
+      connectionId,
+      storedAt,
+    })),
+  );
+}
+
+export async function countStoredSlackChannels(connectionId: string): Promise<number> {
+  return countStoreByConnection(SLACK_CHANNELS_STORE, connectionId);
+}
+
+export async function countStoredSlackMessages(connectionId: string): Promise<number> {
+  return countStoreByConnection(SLACK_MESSAGES_STORE, connectionId);
+}
+
+export async function readSlackSyncMeta(connectionId: string): Promise<SlackSyncMeta | null> {
+  const db = await openDb();
+  try {
+    const tx = db.transaction(META_STORE, 'readonly');
+    const row = await requestToPromise(tx.objectStore(META_STORE).get(connectionId));
+    await transactionDone(tx);
+    if (!row) return null;
+    return row as SlackSyncMeta;
+  } finally {
+    db.close();
+  }
+}
+
+export async function writeSlackSyncMeta(
+  connectionId: string,
+  meta: Omit<SlackSyncMeta, 'connectionId'>,
+): Promise<SlackSyncMeta> {
+  const db = await openDb();
+  const row: SlackSyncMeta = { connectionId, ...meta };
+  try {
+    const tx = db.transaction(META_STORE, 'readwrite');
+    tx.objectStore(META_STORE).put(row);
+    await transactionDone(tx);
+    return row;
+  } finally {
+    db.close();
+  }
+}
+
 async function deleteStoreByConnection(
   tx: IDBTransaction,
   storeName: string,
@@ -631,6 +774,8 @@ export async function clearStoredConnectionData(connectionId: string): Promise<v
         GITLAB_BRANCHES_STORE,
         GITLAB_MRS_STORE,
         GITLAB_PIPELINES_STORE,
+        SLACK_CHANNELS_STORE,
+        SLACK_MESSAGES_STORE,
       ],
       'readwrite',
     );
@@ -641,6 +786,8 @@ export async function clearStoredConnectionData(connectionId: string): Promise<v
     await deleteStoreByConnection(tx, GITLAB_BRANCHES_STORE, connectionId);
     await deleteStoreByConnection(tx, GITLAB_MRS_STORE, connectionId);
     await deleteStoreByConnection(tx, GITLAB_PIPELINES_STORE, connectionId);
+    await deleteStoreByConnection(tx, SLACK_CHANNELS_STORE, connectionId);
+    await deleteStoreByConnection(tx, SLACK_MESSAGES_STORE, connectionId);
     await transactionDone(tx);
   } finally {
     db.close();

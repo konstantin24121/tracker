@@ -198,6 +198,21 @@ export function SettingsDialog({
                 </Button>
               }
             />
+            <SettingsRow
+              title={t('source.slack')}
+              description={t('connections.slackDescription')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    navigate('/connections/slack');
+                  }}
+                >
+                  {t('settings.connections.connect')}
+                </Button>
+              }
+            />
           </SettingsGroup>
         ) : null}
         {section === 'privacy' ? (

@@ -20,8 +20,14 @@ export interface GitLabApiTokenCredentials {
   apiToken: string;
 }
 
+export interface SlackApiTokenCredentials {
+  kind: 'slack_api_token';
+  apiToken: string;
+}
+
 export type JiraCredentials = JiraOAuthCredentials | JiraApiTokenCredentials;
-export type StoredCredentials = JiraCredentials | GitLabApiTokenCredentials;
+export type StoredCredentials =
+  JiraCredentials | GitLabApiTokenCredentials | SlackApiTokenCredentials;
 
 interface CredentialDoc {
   _id: ObjectId;
@@ -36,6 +42,7 @@ function normalizeCredentials(
 ): StoredCredentials {
   if ('kind' in value && value.kind === 'api_token') return value;
   if ('kind' in value && value.kind === 'gitlab_api_token') return value;
+  if ('kind' in value && value.kind === 'slack_api_token') return value;
   if ('kind' in value && value.kind === 'oauth') return value;
   return {
     kind: 'oauth',
@@ -52,6 +59,10 @@ export function isJiraCredentials(value: StoredCredentials): value is JiraCreden
 
 export function isGitLabCredentials(value: StoredCredentials): value is GitLabApiTokenCredentials {
   return value.kind === 'gitlab_api_token';
+}
+
+export function isSlackCredentials(value: StoredCredentials): value is SlackApiTokenCredentials {
+  return value.kind === 'slack_api_token';
 }
 
 export class CredentialsRepository {

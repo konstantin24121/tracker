@@ -14,6 +14,7 @@ import {
 } from '../ui';
 import type { GitLabSyncProgress, GitLabSyncStep } from './syncGitLab.js';
 import type { JiraSyncProgress, JiraSyncStep } from './syncJiraIssues.js';
+import type { SlackSyncProgress, SlackSyncStep } from './syncSlack.js';
 import styles from './SyncProgressTable.module.css';
 
 const jiraSyncSteps: JiraSyncStep[] = ['read-local', 'fetch', 'save', 'people', 'write-mark'];
@@ -23,6 +24,13 @@ const gitlabSyncSteps: GitLabSyncStep[] = [
   'merge-requests',
   'branches',
   'pipelines',
+  'people',
+  'write-mark',
+];
+const slackSyncSteps: SlackSyncStep[] = [
+  'read-local',
+  'channels',
+  'messages',
   'people',
   'write-mark',
 ];
@@ -41,6 +49,14 @@ const gitlabSyncStepTitleKey: Record<GitLabSyncStep, DictionaryKey> = {
   'merge-requests': 'connections.gitlabSync.step.mergeRequests',
   branches: 'connections.gitlabSync.step.branches',
   pipelines: 'connections.gitlabSync.step.pipelines',
+  people: 'connections.sync.step.people',
+  'write-mark': 'connections.sync.step.writeMark',
+};
+
+const slackSyncStepTitleKey: Record<SlackSyncStep, DictionaryKey> = {
+  'read-local': 'connections.sync.step.readLocal',
+  channels: 'connections.slackSync.step.channels',
+  messages: 'connections.slackSync.step.messages',
   people: 'connections.sync.step.people',
   'write-mark': 'connections.sync.step.writeMark',
 };
@@ -291,6 +307,78 @@ export function GitLabSyncProgressTable({
       detailFor={detailFor}
       fullSummaryKey="connections.gitlabSync.full"
       incrementalSummaryKey="connections.gitlabSync.incremental"
+    />
+  );
+}
+
+export function SlackSyncProgressTable({
+  progress,
+  finished,
+  failed,
+  syncedAt,
+}: {
+  progress: SlackSyncProgress;
+  finished: boolean;
+  failed: boolean;
+  syncedAt: string | null;
+}) {
+  const { t } = useTranslation();
+  const sinceLabel = progress.since ? formatDateTime(progress.since) : null;
+
+  const detailFor = (step: string, state: 'done' | 'active' | 'pending' | 'failed'): string => {
+    if (state === 'pending') return t('connections.sync.waiting');
+    if (step === 'read-local') {
+      if (progress.step === 'read-local' && !finished)
+        return t('connections.sync.readLocalPending');
+      return progress.mode === 'incremental' && sinceLabel
+        ? t('connections.sync.readLocalIncremental', { time: sinceLabel })
+        : t('connections.slackSync.readLocalFull');
+    }
+    if (step === 'channels' || step === 'messages') {
+      const stats = progress.stepStats?.[step as SlackSyncStep] ?? {
+        page: progress.page,
+        fetched: progress.fetched,
+        saved: progress.saved,
+      };
+      if (step === 'messages') {
+        return progress.mode === 'incremental'
+          ? t('connections.slackSync.fetchChannelIncremental', {
+              page: stats.page,
+              count: stats.fetched,
+            })
+          : t('connections.slackSync.fetchChannelFull', {
+              page: stats.page,
+              count: stats.fetched,
+            });
+      }
+      return progress.mode === 'incremental'
+        ? t('connections.slackSync.fetchIncremental', {
+            page: stats.page,
+            count: stats.fetched,
+          })
+        : t('connections.slackSync.fetchFull', { page: stats.page, count: stats.fetched });
+    }
+    if (step === 'people') {
+      if (progress.peopleTotal === 0) return t('connections.slackSync.peoplePending');
+      return t('connections.sync.people', {
+        fetched: progress.peopleFetched,
+        total: progress.peopleTotal,
+      });
+    }
+    return t('connections.sync.writeMark');
+  };
+
+  return (
+    <SyncProgressTableView
+      steps={slackSyncSteps}
+      titleKey={slackSyncStepTitleKey}
+      progress={progress}
+      finished={finished}
+      failed={failed}
+      syncedAt={syncedAt}
+      detailFor={detailFor}
+      fullSummaryKey="connections.slackSync.full"
+      incrementalSummaryKey="connections.slackSync.incremental"
     />
   );
 }

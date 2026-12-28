@@ -220,16 +220,20 @@ export function TeamPage() {
   const navigate = useNavigate();
   const jira = useConnectionKind('jira');
   const gitlab = useConnectionKind('gitlab');
+  const slack = useConnectionKind('slack');
   const jiraConnection = jira.item?.connection ?? null;
   const gitlabConnection = gitlab.item?.connection ?? null;
+  const slackConnection = slack.item?.connection ?? null;
   const jiraConnected = jiraConnection?.status === 'active';
   const gitlabConnected = gitlabConnection?.status === 'active';
+  const slackConnected = slackConnection?.status === 'active';
   const people = usePeopleDirectory();
   const userMatches = useUserMatches();
   const saveMatches = useSaveUserMatches();
   const directorySync = useSyncPeopleDirectory({
     jiraConnectionId: jiraConnected ? jiraConnection?.id : undefined,
     gitlabConnectionId: gitlabConnected ? gitlabConnection?.id : undefined,
+    slackConnectionId: slackConnected ? slackConnection?.id : undefined,
   });
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<TeamTab>('all');
@@ -239,10 +243,11 @@ export function TeamPage() {
   const [openPerson, setOpenPerson] = useState<Person | null>(null);
   const autoSyncFor = useRef<string | null>(null);
 
-  const catalogPending = jira.isPending || gitlab.isPending;
-  const anyConnected = jiraConnected || gitlabConnected;
-  const bothConnected = jiraConnected && gitlabConnected;
-  const syncKey = `${jiraConnected ? jiraConnection?.id : ''}:${gitlabConnected ? gitlabConnection?.id : ''}`;
+  const catalogPending = jira.isPending || gitlab.isPending || slack.isPending;
+  const anyConnected = jiraConnected || gitlabConnected || slackConnected;
+  const connectedCount = [jiraConnected, gitlabConnected, slackConnected].filter(Boolean).length;
+  const bothConnected = connectedCount >= 2;
+  const syncKey = `${jiraConnected ? jiraConnection?.id : ''}:${gitlabConnected ? gitlabConnection?.id : ''}:${slackConnected ? slackConnection?.id : ''}`;
   const needsApproval =
     directorySync.error instanceof ApiError && directorySync.error.code === 'PERMISSION_REQUIRED';
   const manual = userMatches.data?.matches ?? people.data?.manual ?? [];
@@ -262,6 +267,7 @@ export function TeamPage() {
     (kind) =>
       (kind === 'jira' && jiraConnected) ||
       (kind === 'gitlab' && gitlabConnected) ||
+      (kind === 'slack' && slackConnected) ||
       humans.some((person) => person.identities.some((identity) => identity.kind === kind)),
   );
   const dialogPerson = openPerson
@@ -329,7 +335,9 @@ export function TeamPage() {
       manual.filter((profile) => {
         if (existing && profile === existing) return false;
         return !Object.entries(profile.accounts).some(([kind, id]) =>
-          person.identities.some((identity) => identity.kind === kind && identity.externalId === id),
+          person.identities.some(
+            (identity) => identity.kind === kind && identity.externalId === id,
+          ),
         );
       }),
     );
@@ -341,7 +349,7 @@ export function TeamPage() {
       <AppContent>
         <Page table align="start">
           {catalogPending || (people.isPending && humans.length === 0) ? <Spinner /> : null}
-          {jira.isError || gitlab.isError || userMatches.isError ? (
+          {jira.isError || gitlab.isError || slack.isError || userMatches.isError ? (
             <Alert tone="danger">{t('connections.loadError')}</Alert>
           ) : null}
 
@@ -386,7 +394,9 @@ export function TeamPage() {
               {directorySync.isError && !needsApproval ? (
                 <Alert tone="danger">{t('team.syncFailed')}</Alert>
               ) : null}
-              {saveMatches.isError ? <Alert tone="danger">{t('team.matchSaveFailed')}</Alert> : null}
+              {saveMatches.isError ? (
+                <Alert tone="danger">{t('team.matchSaveFailed')}</Alert>
+              ) : null}
 
               <div className={styles.filters}>
                 <Tabs

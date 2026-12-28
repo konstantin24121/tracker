@@ -2,9 +2,11 @@ import {
   ApiRoutes,
   GitLabUsersResponse,
   JiraUsersResponse,
+  SlackUsersResponse,
   UserMatches,
   type GitLabUser,
   type JiraUser,
+  type SlackUser,
   type SourceUser,
   type UserMatchProfile,
 } from '@tacker/shared';
@@ -13,6 +15,7 @@ import {
   deleteJunkSourceUsers,
   gitlabUserToSourceUser,
   jiraUserToSourceUser,
+  slackUserToSourceUser,
   readStoredSourceUsers,
   upsertStoredSourceUsers,
 } from '../storage/localDb.js';
@@ -30,6 +33,7 @@ const SEARCH_LIMIT = 80;
 export interface PeopleDirectorySyncResult {
   jiraCount: number;
   gitlabCount: number;
+  slackCount: number;
   matchedCount: number;
 }
 
@@ -56,6 +60,19 @@ function gitlabUsersPath(
   if (options.nextPageToken) params.set('nextPageToken', options.nextPageToken);
   const query = params.toString();
   const path = ApiRoutes.connections.gitlabUsers(connectionId);
+  return query ? `${path}?${query}` : path;
+}
+
+function slackUsersPath(
+  connectionId: string,
+  options: { approved: boolean; search?: string; nextPageToken?: string },
+): string {
+  const params = new URLSearchParams();
+  if (options.approved) params.set('approved', 'true');
+  if (options.search) params.set('search', options.search);
+  if (options.nextPageToken) params.set('nextPageToken', options.nextPageToken);
+  const query = params.toString();
+  const path = ApiRoutes.connections.slackUsers(connectionId);
   return query ? `${path}?${query}` : path;
 }
 
@@ -106,6 +123,26 @@ async function pullGitLabDirectory(connectionId: string, approved: boolean): Pro
   return stored;
 }
 
+async function pullSlackDirectory(connectionId: string, approved: boolean): Promise<number> {
+  let nextPageToken: string | undefined;
+  let stored = 0;
+  for (;;) {
+    const payload = await apiRequest(
+      slackUsersPath(connectionId, { approved, nextPageToken }),
+      SlackUsersResponse,
+    );
+    const room = PEOPLE_DIRECTORY_MAX_USERS - stored;
+    const users = payload.users
+      .filter((user) => !isServiceAccount(user))
+      .slice(0, Math.max(0, room));
+    await upsertStoredSourceUsers(users.map((user) => slackUserToSourceUser(connectionId, user)));
+    stored += users.length;
+    if (payload.isLast || !payload.nextPageToken || stored >= PEOPLE_DIRECTORY_MAX_USERS) break;
+    nextPageToken = payload.nextPageToken;
+  }
+  return stored;
+}
+
 function searchQueries(user: SourceUser): string[] {
   const queries = new Set<string>();
   for (const handle of identityHandles(user)) {
@@ -148,11 +185,29 @@ function pickGitLabMatch(query: string, users: GitLabUser[]): GitLabUser | null 
   return users.length === 1 ? users[0]! : null;
 }
 
+function pickSlackMatch(query: string, users: SlackUser[]): SlackUser | null {
+  const handle = normalizeHandle(query);
+  if (!handle) return null;
+  const exact = users.filter(
+    (user) =>
+      normalizeHandle(user.username) === handle || normalizeHandle(user.displayName) === handle,
+  );
+  if (exact.length === 1) return exact[0]!;
+  const prefixed = users.filter((user) => {
+    const handles = identityHandles(user);
+    return handles.some((value) => value === handle || handlePrefix(value) === handle);
+  });
+  if (prefixed.length === 1) return prefixed[0]!;
+  return users.length === 1 ? users[0]! : null;
+}
+
 async function searchMissingCounterparts(options: {
   jiraConnectionId?: string;
   gitlabConnectionId?: string;
+  slackConnectionId?: string;
   jiraApproved: boolean;
   gitlabApproved: boolean;
+  slackApproved: boolean;
 }): Promise<void> {
   const stored = await readStoredSourceUsers();
   let manual: UserMatchProfile[] = [];
@@ -175,7 +230,7 @@ async function searchMissingCounterparts(options: {
     const queries = searchQueries(identity);
     if (queries.length === 0) continue;
 
-    if (identity.kind === 'jira' && options.gitlabConnectionId) {
+    if (identity.kind !== 'gitlab' && options.gitlabConnectionId) {
       for (const query of queries) {
         if (searches >= SEARCH_LIMIT) break;
         searches += 1;
@@ -196,7 +251,7 @@ async function searchMissingCounterparts(options: {
       }
     }
 
-    if (identity.kind === 'gitlab' && options.jiraConnectionId) {
+    if (identity.kind !== 'jira' && options.jiraConnectionId) {
       for (const query of queries) {
         if (searches >= SEARCH_LIMIT) break;
         searches += 1;
@@ -211,20 +266,42 @@ async function searchMissingCounterparts(options: {
         }
       }
     }
+
+    if (identity.kind !== 'slack' && options.slackConnectionId) {
+      for (const query of queries) {
+        if (searches >= SEARCH_LIMIT) break;
+        searches += 1;
+        const payload = await apiRequest(
+          slackUsersPath(options.slackConnectionId, {
+            approved: options.slackApproved,
+            search: query,
+          }),
+          SlackUsersResponse,
+        );
+        const match = pickSlackMatch(query, payload.users);
+        if (match) {
+          await upsertStoredSourceUsers([slackUserToSourceUser(options.slackConnectionId, match)]);
+          break;
+        }
+      }
+    }
   }
 }
 
-/** Дочитывает каталоги Jira и GitLab и ищет пару для учёток без совпадения. */
+/** Дочитывает каталоги Jira, GitLab и Slack и ищет пару для учёток без совпадения. */
 export async function syncPeopleDirectory(options: {
   jiraConnectionId?: string;
   gitlabConnectionId?: string;
+  slackConnectionId?: string;
   jiraApproved?: boolean;
   gitlabApproved?: boolean;
+  slackApproved?: boolean;
   onPageSaved?: () => void;
 }): Promise<PeopleDirectorySyncResult> {
   await deleteJunkSourceUsers();
   let jiraCount = 0;
   let gitlabCount = 0;
+  let slackCount = 0;
   if (options.jiraConnectionId) {
     jiraCount = await pullJiraDirectory(options.jiraConnectionId, Boolean(options.jiraApproved));
     options.onPageSaved?.();
@@ -236,12 +313,26 @@ export async function syncPeopleDirectory(options: {
     );
     options.onPageSaved?.();
   }
-  if (options.jiraConnectionId && options.gitlabConnectionId) {
+  if (options.slackConnectionId) {
+    slackCount = await pullSlackDirectory(
+      options.slackConnectionId,
+      Boolean(options.slackApproved),
+    );
+    options.onPageSaved?.();
+  }
+  const connectedCount = [
+    options.jiraConnectionId,
+    options.gitlabConnectionId,
+    options.slackConnectionId,
+  ].filter(Boolean).length;
+  if (connectedCount >= 2) {
     await searchMissingCounterparts({
       jiraConnectionId: options.jiraConnectionId,
       gitlabConnectionId: options.gitlabConnectionId,
+      slackConnectionId: options.slackConnectionId,
       jiraApproved: Boolean(options.jiraApproved),
       gitlabApproved: Boolean(options.gitlabApproved),
+      slackApproved: Boolean(options.slackApproved),
     });
     options.onPageSaved?.();
   }
@@ -255,9 +346,10 @@ export async function syncPeopleDirectory(options: {
   return {
     jiraCount,
     gitlabCount,
+    slackCount,
     matchedCount: people.filter((person) => {
       const kinds = new Set(person.identities.map((identity) => identity.kind));
-      return kinds.has('jira') && kinds.has('gitlab');
+      return kinds.size >= 2;
     }).length,
   };
 }

@@ -9,6 +9,8 @@ const ConfigSchema = z.object({
   CONNECTORS_ENCRYPTION_KEY: z.string().min(1, 'CONNECTORS_ENCRYPTION_KEY обязателен'),
   ATLASSIAN_CLIENT_ID: z.string().default(''),
   ATLASSIAN_CLIENT_SECRET: z.string().default(''),
+  SLACK_CLIENT_ID: z.string().default(''),
+  SLACK_CLIENT_SECRET: z.string().default(''),
   HOST: z.string().default('127.0.0.1'),
   CONNECTORS_PORT: z.coerce.number().int().positive().default(4002),
 });
@@ -16,8 +18,10 @@ const ConfigSchema = z.object({
 export type ConnectorsConfig = z.infer<typeof ConfigSchema> & {
   publicUrl: URL;
   jiraRedirectUri: string;
+  slackRedirectUri: string;
   secureCookies: boolean;
   jiraOauthConfigured: boolean;
+  slackOauthConfigured: boolean;
   encryptionKey: Buffer;
 };
 
@@ -36,8 +40,10 @@ export function readConfig(): ConnectorsConfig {
     ...env,
     publicUrl,
     jiraRedirectUri: new URL('/api/connections/jira/oauth/callback', publicUrl).toString(),
+    slackRedirectUri: new URL('/api/connections/slack/oauth/callback', publicUrl).toString(),
     secureCookies: publicUrl.protocol === 'https:',
     jiraOauthConfigured: Boolean(env.ATLASSIAN_CLIENT_ID && env.ATLASSIAN_CLIENT_SECRET),
+    slackOauthConfigured: Boolean(env.SLACK_CLIENT_ID && env.SLACK_CLIENT_SECRET),
     encryptionKey: parseEncryptionKey(env.CONNECTORS_ENCRYPTION_KEY),
   };
 }

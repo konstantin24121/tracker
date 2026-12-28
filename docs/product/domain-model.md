@@ -31,7 +31,7 @@ erDiagram
 
 ### Connection
 
-Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, authMethod, accountLabel, siteName, permissions). Креды (OAuth-токены, API-токен Jira или personal access token GitLab) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. `baseUrl` — HTTPS-адрес сайта: для Jira Cloud и Server, для GitLab.com и корпоративного self-hosted. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`. Снимок issue, репозиториев, веток, merge request'ов и пайплайнов после чтения API хранится в IndexedDB браузера вместе с меткой последнего синка, не в MongoDB. Повторный синк обновляет только изменившиеся записи. Профили людей из источников тоже пишутся в эту локальную базу.
+Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, authMethod, accountLabel, siteName, permissions). Креды (OAuth-токены, API-токен Jira, personal access token GitLab или user token Slack) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. `baseUrl` — HTTPS-адрес сайта: для Jira Cloud и Server, для GitLab.com и корпоративного self-hosted, для Slack workspace. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`. Снимок issue, репозиториев, веток, merge request'ов, пайплайнов, каналов и сообщений после чтения API хранится в IndexedDB браузера вместе с меткой последнего синка, не в MongoDB. Повторный синк обновляет только изменившиеся записи. Профили людей из источников тоже пишутся в эту локальную базу.
 
 ### Flow → Stage → Requirement
 

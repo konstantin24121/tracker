@@ -84,7 +84,44 @@ export const ConnectionOperations: Record<SourceKind, ConnectionOperation[]> = {
       defaultMode: 'always_allow',
     },
   ],
-  slack: [],
+  slack: [
+    {
+      id: 'slack.myself',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/myself',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'slack.listChannels',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/channels',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'slack.listMessages',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/channels/{channelId}/messages',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'slack.getThread',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/channels/{channelId}/threads/{threadTs}',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'slack.searchMessages',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/search',
+      defaultMode: 'always_allow',
+    },
+    {
+      id: 'slack.listUsers',
+      method: 'GET',
+      path: '/api/connections/{connectionId}/slack/users',
+      defaultMode: 'always_allow',
+    },
+  ],
 };
 
 export function defaultPermissions(

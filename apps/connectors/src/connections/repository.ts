@@ -74,6 +74,17 @@ export class ConnectionsRepository {
     return this.upsert({ ...input, kind: 'gitlab', cloudId: null });
   }
 
+  async upsertSlack(input: {
+    ownerId: string;
+    name: string;
+    baseUrl: string;
+    authMethod: ConnectionAuthMethod;
+    accountLabel: string | null;
+    siteName: string | null;
+  }): Promise<ConnectionDoc> {
+    return this.upsert({ ...input, kind: 'slack', cloudId: null });
+  }
+
   private async upsert(input: {
     ownerId: string;
     kind: SourceKind;

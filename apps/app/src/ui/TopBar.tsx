@@ -18,7 +18,7 @@ export function TopBar({
   const { t } = useTranslation();
   const sidebarUi = useSidebarUi();
   const sidebarOpen = Boolean(sidebarUi?.open);
-  const sidebarLockedOpen = Boolean(sidebarUi?.open && (!sidebarUi.compact || sidebarUi.pinned));
+  const sidebarLockedOpen = Boolean(sidebarUi?.open && !sidebarUi.compact);
   const barRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
 
