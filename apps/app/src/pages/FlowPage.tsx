@@ -473,7 +473,16 @@ export function FlowPage() {
                     onChange={(id) => setLayer(id as FlowLayer)}
                   />
                 </div>
-                <div className={layer === 'instructions' ? styles.viewBodyFill : styles.viewBody}>
+                <div
+                  className={cx(
+                    layer === 'instructions' ? styles.viewBodyFill : styles.viewBody,
+                    ((layer === 'data' &&
+                      !(dataSettings.description || dataSettings.entity || dataSettings.filter)) ||
+                      (layer === 'visualization' &&
+                        !(visualizationSettings.description || visualizationSettings.schema))) &&
+                      styles.viewBodyEmpty,
+                  )}
+                >
                   {layer === 'data' ? (
                     dataSettings.description || dataSettings.entity || dataSettings.filter ? (
                       <Stack gap={6}>
@@ -517,7 +526,7 @@ export function FlowPage() {
               </section>
             }
             end={
-              <section className={styles.chat}>
+              <section className={cx(styles.chat, !chatStacked && styles.chatSplit)}>
                 <div className={styles.chatHead}>
                   <TabStrip
                     items={conversations.map((item) => ({

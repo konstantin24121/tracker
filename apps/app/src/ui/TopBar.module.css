@@ -11,6 +11,10 @@
   background: var(--color-bg);
 }
 
+.barInset {
+  border-right: var(--size-border) solid var(--color-border);
+}
+
 .chrome {
   display: flex;
   align-items: center;

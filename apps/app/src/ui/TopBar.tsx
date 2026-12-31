@@ -48,7 +48,11 @@ export function TopBar({
   return (
     <header
       ref={barRef}
-      className={cx(styles.bar, sidebarOpen && styles.barOpen)}
+      className={cx(
+        styles.bar,
+        sidebarOpen && styles.barOpen,
+        Boolean(endInset) && styles.barInset,
+      )}
       style={endInset ? { right: endInset } : undefined}
     >
       <div className={styles.chrome}>

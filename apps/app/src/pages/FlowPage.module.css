@@ -27,6 +27,10 @@
   background: var(--color-bg);
 }
 
+.chatSplit {
+  border-left: var(--size-border) solid var(--color-border);
+}
+
 .chatHead {
   display: flex;
   align-items: center;
@@ -107,6 +111,11 @@
   min-height: var(--space-0);
   padding: var(--space-9) var(--space-7);
   overflow: auto;
+}
+
+.viewBodyEmpty {
+  align-items: center;
+  justify-content: center;
 }
 
 .viewBodyFill {
