@@ -3,9 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { applyTheme, readTheme, watchSystemTheme } from './theme.js';
 import './locale/i18n.js';
 import './ui/tokens.css';
 import './ui/global.css';
+
+applyTheme(readTheme());
+watchSystemTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

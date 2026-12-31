@@ -1,10 +1,13 @@
 # Доменная модель
 
-Статус: **черновик**. Контракты — `packages/shared/src/domain/*`. Реализованы `User` (auth-service), `Connection` (connectors) и локальные `SourceUser` / `Person` в IndexedDB браузера; остальное — целевая модель для следующих этапов.
+Статус: **черновик**. Контракты — `packages/shared/src/domain/*`. Реализованы `User` (auth-service), `Connection` (connectors), `AgentConnection` и `Conversation` (agent) и локальные `SourceUser` / `Person` в IndexedDB браузера; остальное — целевая модель для следующих этапов.
 
 ```mermaid
 erDiagram
   User ||--o{ Connection : owns
+  User ||--o{ AgentConnection : owns
+  User ||--o{ Conversation : owns
+  AgentConnection ||--o{ Conversation : chats
   User ||--o{ Flow : owns
   Flow }o--o{ Connection : uses
   Flow ||--|{ Stage : has
@@ -32,6 +35,10 @@ erDiagram
 ### Connection
 
 Подключение к источнику. Публичная часть — `Connection` (kind, name, baseUrl, status, authMethod, accountLabel, siteName, permissions). Креды (OAuth-токены, API-токен Jira, personal access token GitLab или user token Slack) хранятся **только** в сервисе `connectors`, зашифрованными, и никогда не отдаются наружу — ни во фронтенд, ни в скрипт флоу. `baseUrl` — HTTPS-адрес сайта: для Jira Cloud и Server, для GitLab.com и корпоративного self-hosted, для Slack workspace. Операции коннекшена имеют публичные пути API и пермишен `always_allow` / `needs_approval`. Снимок issue, репозиториев, веток, merge request'ов, пайплайнов, каналов и сообщений после чтения API хранится в IndexedDB браузера вместе с меткой последнего синка, не в MongoDB. Повторный синк обновляет только изменившиеся записи. Профили людей из источников тоже пишутся в эту локальную базу.
+
+### AgentConnection и Conversation
+
+Пользователь подключает Claude, Cursor или OpenAI своим API-токеном. Публичная часть — `AgentConnection` (`kind`, `baseUrl`, `status`, `accountLabel`, `model`). Токен хранится только в сервисе `agent`, зашифрованным. `Conversation` — текущий диалог: сообщения пользователя и ответы агента. Агент получает готовые инструкции по сборке флоу и помогает описать источники, этапы, представление и требования. Исполняемый `FlowScript` появится вместе с `flows` и `runner`.
 
 ### Flow → Stage → Requirement
 

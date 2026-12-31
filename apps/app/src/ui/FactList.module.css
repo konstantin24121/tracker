@@ -5,6 +5,10 @@
   margin: var(--space-0);
 }
 
+.columns4 {
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-fact-min), var(--grid-fr)));
+}
+
 .item {
   display: flex;
   flex-direction: column;

@@ -10,6 +10,8 @@ export const ApiErrorCode = z.enum([
   'CONNECTION_INVALID',
   'INVALID_CREDENTIALS',
   'OAUTH_NOT_CONFIGURED',
+  'AGENT_NOT_CONNECTED',
+  'PROVIDER_ERROR',
   'INTERNAL',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;

@@ -7,13 +7,15 @@ import styles from './ConnectionRow.module.css';
 
 export function ConnectionRow({
   kind,
+  leading,
   title,
   meta,
   description,
   status,
   onClick,
 }: {
-  kind: SourceKind;
+  kind?: SourceKind;
+  leading?: ReactNode;
   title: string;
   meta: string;
   description: string;
@@ -22,7 +24,7 @@ export function ConnectionRow({
 }) {
   return (
     <button type="button" className={styles.row} onClick={onClick}>
-      <SourceIcon kind={kind} />
+      {leading ?? (kind ? <SourceIcon kind={kind} /> : null)}
       <span className={styles.copy}>
         <Text as="span" weight="medium">
           {title}

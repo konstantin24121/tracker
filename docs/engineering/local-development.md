@@ -26,6 +26,7 @@ npm run dev
 | gateway      | http://127.0.0.1:4000                               |
 | auth-service | http://127.0.0.1:4001 (только внутренний)           |
 | connectors   | http://127.0.0.1:4002 (только внутренний)           |
+| agent        | http://127.0.0.1:4003 (только внутренний)           |
 | MongoDB      | mongodb://127.0.0.1:27017/tacker                    |
 
 Браузер ходит только на `:5280`: благодаря прокси Vite фронтенд и API на одном origin, cookie `SameSite=Lax` работают без CORS.
@@ -38,7 +39,8 @@ npm run dev
 
 - Проверить API: `curl http://localhost:5280/api/health`, `curl -i http://localhost:5280/api/auth/me` (→ 401 без входа).
 - Сбросить локальную БД: остановить `npm run dev`, удалить `.data/mongo`.
-- Логи всех сервисов идут в один терминал с префиксами `[mongo] [auth] [connectors] [gateway] [app]`.
+- Логи всех сервисов идут в один терминал с префиксами `[mongo] [auth] [connectors] [agent] [gateway] [app]`.
+- Агенты: страница Agents → Claude, Cursor или OpenAI → вставить API-токен. Для OpenAI можно указать совместимый HTTPS-адрес. Токен сохраняется зашифрованным; чат на главной идёт через выбранного агента.
 - Jira: на странице Connections → Jira указать URL сайта (`https://….atlassian.net`), email аккаунта Atlassian и [API-токен](https://id.atlassian.com/manage-profile/security/api-tokens). Токен сохраняется зашифрованным; снимок issue пишется в локальную IndexedDB, статус синка виден на карточке подключения. Первый синк тянет доступные issue целиком, следующие — только изменившиеся после сохранённой метки.
 - GitLab: на странице Connections → GitLab указать HTTPS-адрес сайта (`https://gitlab.com` или корпоративный `https://gitlab.example.com`) и personal access token со scope `read_api`. Токен сохраняется зашифрованным; репозитории, ветки, merge request'ы и пайплайны пишутся в локальную IndexedDB, статус синка виден на карточке подключения.
 - Slack: на странице Connections → Slack указать HTTPS-адрес workspace (`https://your-workspace.slack.com`) и user token (`xoxp-…`) со scopes чтения каналов, истории, людей и поиска. Токен сохраняется зашифрованным; каналы и сообщения пишутся в локальную IndexedDB, статус синка виден на карточке подключения.

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { WorkItemCard, workItemCardDefaultConfig, type UserComponentConfig } from '../ux';
 import {
   Accordion,
+  AgentIcon,
   Alert,
   AppContent,
   Avatar,
@@ -845,6 +846,9 @@ export function DevPage() {
                     <DueDate value={date} overdue={overdue} emptyLabel={t('dev.sample.noDate')} />
                     <LabelChip tone="accent">review</LabelChip>
                     <LabelChip tone="warning">blocked</LabelChip>
+                    <AgentIcon kind="claude" />
+                    <AgentIcon kind="cursor" />
+                    <AgentIcon kind="openai" />
                   </Playground>
                 </section>
               ) : null}

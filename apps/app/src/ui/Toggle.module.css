@@ -34,7 +34,7 @@
   width: var(--size-toggle-knob);
   height: var(--size-toggle-knob);
   border-radius: var(--radius-full);
-  background: var(--color-text);
+  background: var(--color-toggle-knob);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 

@@ -41,7 +41,7 @@ export function TopBar({
     const observer = new ResizeObserver(sync);
     observer.observe(nav);
     return () => observer.disconnect();
-  }, [leading, sidebarUi]);
+  }, [sidebarUi]);
 
   return (
     <header ref={barRef} className={cx(styles.bar, sidebarOpen && styles.barOpen)}>
@@ -58,11 +58,13 @@ export function TopBar({
               <Icon name="panel" />
             </IconButton>
           ) : null}
-          {leading}
         </div>
       </div>
       <div className={styles.pageHead}>
-        <h1 className={styles.title}>{title}</h1>
+        <div className={styles.heading}>
+          {leading ? <div className={styles.nav}>{leading}</div> : null}
+          <h1 className={styles.title}>{title}</h1>
+        </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
     </header>

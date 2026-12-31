@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { User } from '@tacker/shared';
 import type { DictionaryKey } from '../locale/dictionary.en.js';
+import { useTheme } from '../theme.js';
 import {
   Button,
   DialogHeader,
@@ -11,6 +12,7 @@ import {
   Modal,
   NavItem,
   SearchField,
+  SegmentedControl,
   SettingsGroup,
   SettingsRow,
   Toggle,
@@ -18,13 +20,14 @@ import {
 import type { IconName } from '../ui';
 
 export type SettingsSection =
-  'account' | 'appearance' | 'notifications' | 'connections' | 'privacy';
+  'account' | 'appearance' | 'notifications' | 'connections' | 'agents' | 'privacy';
 
 const sections: { id: SettingsSection; icon: IconName; titleKey: DictionaryKey }[] = [
   { id: 'account', icon: 'user', titleKey: 'settings.section.account' },
   { id: 'appearance', icon: 'sliders', titleKey: 'settings.section.appearance' },
   { id: 'notifications', icon: 'bell', titleKey: 'settings.section.notifications' },
   { id: 'connections', icon: 'plug', titleKey: 'settings.section.connections' },
+  { id: 'agents', icon: 'spark', titleKey: 'settings.section.agents' },
   { id: 'privacy', icon: 'shield', titleKey: 'settings.section.privacy' },
 ];
 
@@ -41,6 +44,7 @@ export function SettingsDialog({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { theme, resolved, setTheme } = useTheme();
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [query, setQuery] = useState('');
   const [autoMemory, setAutoMemory] = useState(true);
@@ -121,8 +125,28 @@ export function SettingsDialog({
           <SettingsGroup title={t('settings.section.appearance')}>
             <SettingsRow
               title={t('settings.appearance.theme')}
-              description={t('settings.appearance.themeHint')}
-              action={<Button size="sm">{t('settings.appearance.themeDark')}</Button>}
+              description={
+                theme === 'auto'
+                  ? resolved === 'light'
+                    ? t('settings.appearance.themeHintAutoLight')
+                    : t('settings.appearance.themeHintAutoDark')
+                  : theme === 'light'
+                    ? t('settings.appearance.themeHintLight')
+                    : t('settings.appearance.themeHintDark')
+              }
+              action={
+                <SegmentedControl
+                  value={theme}
+                  onChange={(id) => {
+                    if (id === 'auto' || id === 'light' || id === 'dark') setTheme(id);
+                  }}
+                  items={[
+                    { id: 'auto', label: t('settings.appearance.themeAuto') },
+                    { id: 'light', label: t('settings.appearance.themeLight') },
+                    { id: 'dark', label: t('settings.appearance.themeDark') },
+                  ]}
+                />
+              }
             />
             <SettingsRow
               title={t('settings.appearance.compactSidebar')}
@@ -207,6 +231,55 @@ export function SettingsDialog({
                   onClick={() => {
                     onClose();
                     navigate('/connections/slack');
+                  }}
+                >
+                  {t('settings.connections.connect')}
+                </Button>
+              }
+            />
+          </SettingsGroup>
+        ) : null}
+        {section === 'agents' ? (
+          <SettingsGroup title={t('settings.section.agents')}>
+            <SettingsRow
+              title={t('agent.claude')}
+              description={t('agents.claudeSummary')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    navigate('/agents/claude');
+                  }}
+                >
+                  {t('settings.connections.connect')}
+                </Button>
+              }
+            />
+            <SettingsRow
+              title={t('agent.cursor')}
+              description={t('agents.cursorSummary')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    navigate('/agents/cursor');
+                  }}
+                >
+                  {t('settings.connections.connect')}
+                </Button>
+              }
+            />
+            <SettingsRow
+              title={t('agent.openai')}
+              description={t('agents.openaiSummary')}
+              action={
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    navigate('/agents/openai');
                   }}
                 >
                   {t('settings.connections.connect')}

@@ -34,6 +34,7 @@ export { NavItem } from './NavItem';
 export { List, ListItem } from './List';
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
 export { SourceIcon } from './SourceIcon';
+export { AgentIcon } from './AgentIcon';
 export { ConnectionRow } from './ConnectionRow';
 export { Stack } from './Stack';
 export { Grid } from './Grid';

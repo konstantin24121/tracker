@@ -1,5 +1,5 @@
 import { ObjectId, type Collection, type Db } from 'mongodb';
-import { decryptJson, encryptJson, type EncryptedPayload } from '../crypto/secrets.js';
+import { decryptJson, encryptJson, type EncryptedPayload } from '@tacker/service-kit';
 
 export interface JiraOAuthCredentials {
   kind: 'oauth';

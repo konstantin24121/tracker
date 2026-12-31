@@ -7,6 +7,15 @@
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Tacker</title>
+    <script>
+      try {
+        var stored = localStorage.getItem('tacker.theme');
+        var light =
+          stored === 'light' ||
+          (stored !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.classList.toggle('theme-light', light);
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

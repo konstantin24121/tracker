@@ -8,10 +8,11 @@ tacker/
 │   ├── app/            # web (React + Vite); UI-кит `src/ui`, UX-компоненты `src/ux`
 │   ├── gateway/        # публичный API, авторизация запросов, прокси в сервисы
 │   ├── auth-service/   # Google OAuth, users, sessions
-│   └── connectors/     # OAuth-подключения, шифрование кредов, API источников
+│   ├── connectors/     # OAuth-подключения, шифрование кредов, API источников
+│   └── agent/          # токены Claude/Cursor/OpenAI, диалог, черновик флоу
 ├── packages/
 │   ├── shared/         # контракты фронт ↔ бек: zod-схемы, типы, пути API, доменная модель
-│   └── service-kit/    # только для бекенда: config, logger, mongo, JWT, внутренние заголовки
+│   └── service-kit/    # только для бекенда: config, logger, mongo, JWT, шифрование, внутренние заголовки
 ├── scripts/            # dev-утилиты (dev-mongo)
 ├── docs/               # база знаний
 └── AGENTS.md           # правила для AI-агентов

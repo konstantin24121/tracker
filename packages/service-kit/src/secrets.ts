@@ -26,3 +26,11 @@ export function decryptJson<T>(key: Buffer, payload: EncryptedPayload): T {
   ]);
   return JSON.parse(plaintext.toString('utf8')) as T;
 }
+
+export function parseEncryptionKey(value: string, name: string): Buffer {
+  const key = Buffer.from(value, 'base64');
+  if (key.length !== 32) {
+    throw new Error(`${name} должен быть 32 байта в base64`);
+  }
+  return key;
+}

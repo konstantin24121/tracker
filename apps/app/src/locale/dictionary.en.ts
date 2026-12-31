@@ -14,6 +14,10 @@ export const dictionaryEn = {
   'source.gitlab': 'GitLab',
   'source.slack': 'Slack',
 
+  'agent.claude': 'Claude',
+  'agent.cursor': 'Cursor',
+  'agent.openai': 'OpenAI',
+
   'login.title': 'See the whole process',
   'login.subtitle': 'Tasks from Jira, GitLab, and Slack, organized by your own flow.',
   'login.google': 'Continue with Google',
@@ -35,6 +39,7 @@ export const dictionaryEn = {
   'home.section.flows': 'Flows',
   'home.section.team': 'Team',
   'home.section.connections': 'Connections',
+  'home.section.agents': 'Agents',
   'home.section.dev': 'Dev',
 
   'dev.title': 'Dev',
@@ -145,7 +150,15 @@ export const dictionaryEn = {
     'The agent conversation will appear later. You can describe your process now; the text will stay in this session.',
   'home.flowsGreeting': 'Hello, {{name}}',
   'home.flowsEmptyDescription':
-    'There are no flows yet. Describe your process below, and the agent will place tasks on stages and check requirements.',
+    'There are no flows yet. Describe your process below, and the agent will help you shape stages and requirements.',
+  'home.agentNeedConnect': 'Connect Claude, Cursor, or OpenAI to start the chat.',
+  'home.connectAgent': 'Connect an agent',
+  'home.agentSelect': 'Agent',
+  'home.newChat': 'New chat',
+  'home.agentThinking': 'The agent is thinking…',
+  'home.agentFailed': 'The agent could not answer. Try again.',
+  'home.agentInvalidToken': 'The agent token was rejected. Reconnect it on the Agents page.',
+  'home.composerNeedAgent': 'Connect an agent first, then describe your process.',
   'home.connectionsEmptyTitle': 'No connections',
   'home.connectionsEmptyDescription':
     'Jira, GitLab, and Slack are connected separately. Tokens will not be sent to the frontend.',
@@ -502,6 +515,7 @@ export const dictionaryEn = {
   'settings.section.appearance': 'Appearance',
   'settings.section.notifications': 'Notifications',
   'settings.section.connections': 'Connections',
+  'settings.section.agents': 'Agents',
   'settings.section.privacy': 'Privacy',
   'settings.account.name': 'Name',
   'settings.account.email': 'Email',
@@ -512,8 +526,13 @@ export const dictionaryEn = {
   'settings.account.autoMemoryHint':
     'Tacker can remember how you like stages and requirements to be checked.',
   'settings.appearance.theme': 'Theme',
-  'settings.appearance.themeHint': 'The interface currently uses the dark theme.',
+  'settings.appearance.themeHintDark': 'The interface currently uses the dark theme.',
+  'settings.appearance.themeHintLight': 'The interface currently uses the light theme.',
+  'settings.appearance.themeHintAutoDark': 'Follows the system appearance. Currently dark.',
+  'settings.appearance.themeHintAutoLight': 'Follows the system appearance. Currently light.',
+  'settings.appearance.themeAuto': 'Auto',
   'settings.appearance.themeDark': 'Dark',
+  'settings.appearance.themeLight': 'Light',
   'settings.appearance.compactSidebar': 'Compact sidebar',
   'settings.appearance.compactSidebarHint': 'Reduce spacing in the left sidebar.',
   'settings.notifications.emailDigest': 'Email digest',
@@ -526,6 +545,45 @@ export const dictionaryEn = {
   'settings.privacy.credentials': 'Source credentials',
   'settings.privacy.credentialsHint':
     'Tokens stay on the server and are never sent to the frontend. Issue snapshots stay in this browser.',
+
+  'agents.intro':
+    'Connect your own Claude, Cursor, or OpenAI token. The agent uses it on the server to chat and help you design a flow. Tokens never reach the browser.',
+  'agents.your': 'Your agents',
+  'agents.search': 'Search agents',
+  'agents.emptySearch': 'No agents match this search.',
+  'agents.emptySearchHint': 'Try another name, vendor, or description.',
+  'agents.kind.provider': 'Agent',
+  'agents.vendor.claude': 'Anthropic',
+  'agents.vendor.cursor': 'Cursor',
+  'agents.vendor.openai': 'OpenAI',
+  'agents.claudeSummary': 'Chat with Claude using your Anthropic API token.',
+  'agents.cursorSummary': 'Run a Cursor cloud agent with your Cursor API key.',
+  'agents.openaiSummary': 'Chat with GPT using an OpenAI or compatible API token.',
+  'agents.claudeDescription':
+    'Claude helps you describe a process and draft a flow. The Anthropic token stays on the server.',
+  'agents.cursorDescription':
+    'Cursor helps you design a flow in plan mode. The Cursor API key stays on the server.',
+  'agents.openaiDescription':
+    'OpenAI or an OpenAI-compatible endpoint helps you draft a flow. The token stays on the server.',
+  'agents.claudeTokenHint': 'Create a key at platform.claude.com and paste it here.',
+  'agents.cursorTokenHint': 'Create a user API key in the Cursor dashboard and paste it here.',
+  'agents.openaiTokenHint':
+    'Paste an OpenAI API key, or a key for a compatible endpoint such as OpenGPT.',
+  'agents.openaiBaseUrl': 'API base URL',
+  'agents.openaiBaseUrlHint':
+    'Leave empty for api.openai.com. Use another HTTPS address for an OpenAI-compatible service.',
+  'agents.tokenValue': 'API token',
+  'agents.back': 'Back to agents',
+  'agents.loadError': 'Could not load agents.',
+  'agents.unknown': 'This agent is not available yet.',
+  'agents.tokenInvalid': 'The provider rejected this token.',
+  'agents.tokenSiteInvalid': 'Enter a valid HTTPS API address.',
+  'agents.tokenFailed': 'Could not connect the agent. Try again.',
+  'agents.invalidCredentials': 'This token is no longer valid. Connect the agent again.',
+  'agents.fact.api': 'API',
+  'agents.fact.model': 'Model',
+  'agents.fact.connectedAt': 'Connected',
+  'agents.authMethod.apiToken': 'API token',
 } as const;
 
 export type DictionaryKey = keyof typeof dictionaryEn;

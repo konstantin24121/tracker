@@ -11,6 +11,7 @@ function upstreams(config: GatewayConfig) {
   return [
     { prefix: '/api/auth', upstream: config.AUTH_SERVICE_URL, rewritePrefix: '/auth' },
     { prefix: '/api/connections', upstream: config.CONNECTORS_URL, rewritePrefix: '/connections' },
+    { prefix: '/api/agent', upstream: config.AGENT_URL, rewritePrefix: '/agent' },
   ];
 }
 
@@ -28,6 +29,7 @@ export async function buildApp(config: GatewayConfig) {
     await app.register(proxy, {
       ...route,
       preHandler: authenticate,
+      http: { requestOptions: { timeout: 130_000 } },
       replyOptions: {
         rewriteRequestHeaders: (request, headers) => upstreamHeaders(request, headers),
         onError: (reply, { error }) => {

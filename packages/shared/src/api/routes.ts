@@ -45,6 +45,14 @@ export const ApiRoutes = {
     slackSearch: (id: string) => `/api/connections/${id}/slack/search`,
     slackUsers: (id: string) => `/api/connections/${id}/slack/users`,
   },
+  agent: {
+    catalog: '/api/agent/connections',
+    token: (kind: string) => `/api/agent/connections/${kind}/token`,
+    byId: (id: string) => `/api/agent/connections/${id}`,
+    currentConversation: '/api/agent/conversations/current',
+    resetConversation: '/api/agent/conversations/current',
+    chat: '/api/agent/chat',
+  },
 } as const;
 
 /** Пути gateway, доступные без access-токена. */

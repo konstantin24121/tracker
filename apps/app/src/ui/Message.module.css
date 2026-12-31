@@ -17,6 +17,7 @@
   border-radius: var(--radius-lg);
   font-size: var(--font-size-md);
   line-height: var(--line-height-normal);
+  white-space: pre-wrap;
 }
 
 .user .bubble {

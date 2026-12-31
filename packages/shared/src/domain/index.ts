@@ -5,3 +5,4 @@ export * from './user-matches.js';
 export * from './flow.js';
 export * from './work-item.js';
 export * from './script.js';
+export * from './agent.js';

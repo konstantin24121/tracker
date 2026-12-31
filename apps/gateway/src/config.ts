@@ -8,6 +8,7 @@ const ConfigSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET должен быть не короче 32 символов'),
   AUTH_SERVICE_URL: z.url().default('http://127.0.0.1:4001'),
   CONNECTORS_URL: z.url().default('http://127.0.0.1:4002'),
+  AGENT_URL: z.url().default('http://127.0.0.1:4003'),
 });
 
 export type GatewayConfig = z.infer<typeof ConfigSchema>;
