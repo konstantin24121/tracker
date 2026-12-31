@@ -1,0 +1,4 @@
+.card {
+  width: var(--size-full);
+  background: var(--color-bg-elevated);
+}

@@ -26,3 +26,7 @@
 .wrap:has(.select:disabled) .icon {
   opacity: var(--opacity-disabled);
 }
+
+.invalid {
+  border-color: var(--color-danger);
+}

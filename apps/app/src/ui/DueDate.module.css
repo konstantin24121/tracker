@@ -1,0 +1,15 @@
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.overdue {
+  color: var(--color-danger);
+}
+
+.empty {
+  color: var(--color-text-faint);
+}

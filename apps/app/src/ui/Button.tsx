@@ -8,6 +8,7 @@ type ButtonOwnProps = {
   icon?: ReactNode;
   fullWidth?: boolean;
   pill?: boolean;
+  loading?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -29,6 +30,7 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
     icon,
     fullWidth,
     pill,
+    loading,
     className,
     children,
     ...rest
@@ -39,6 +41,7 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
     styles[size],
     fullWidth && styles.fullWidth,
     pill && styles.pill,
+    loading && styles.loading,
     className,
   );
 
@@ -53,7 +56,13 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
 
   const buttonProps = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   return (
-    <button type={buttonProps.type ?? 'button'} className={classNames} {...buttonProps}>
+    <button
+      type={buttonProps.type ?? 'button'}
+      className={classNames}
+      {...buttonProps}
+      disabled={buttonProps.disabled || loading}
+      aria-busy={loading || undefined}
+    >
       {icon}
       {children}
     </button>

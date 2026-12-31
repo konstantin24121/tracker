@@ -111,3 +111,8 @@
 .pill {
   border-radius: var(--radius-pill);
 }
+
+.loading {
+  opacity: var(--opacity-muted);
+  cursor: default;
+}

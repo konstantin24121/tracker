@@ -15,6 +15,10 @@
   width: min(var(--size-content-table), var(--size-full));
 }
 
+.dev {
+  width: min(var(--size-content-dev), var(--size-full));
+}
+
 .start {
   margin-left: var(--space-0);
   margin-right: auto;

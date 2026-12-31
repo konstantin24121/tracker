@@ -1,0 +1,102 @@
+.wrap {
+  display: block;
+  width: var(--size-full);
+}
+
+.wrap > * {
+  display: flex;
+  width: var(--size-full);
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: var(--size-full);
+  min-height: var(--size-control-md);
+  padding: var(--space-0) var(--space-6);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-input);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.trigger:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.placeholder {
+  color: var(--color-text-faint);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: var(--size-menu-min);
+}
+
+.search {
+  width: var(--size-full);
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-5);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-input);
+  color: var(--color-text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: var(--size-popover-max-height);
+  overflow: auto;
+}
+
+.option,
+.check {
+  display: flex;
+  align-items: center;
+  width: var(--size-full);
+  min-height: var(--size-control-md);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.check:hover {
+  background: var(--color-surface-hover);
+}
+
+.active {
+  background: var(--color-accent-muted);
+  color: var(--color-accent);
+}
+
+.empty {
+  padding: var(--space-5);
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+}
+
+.multi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--size-full);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

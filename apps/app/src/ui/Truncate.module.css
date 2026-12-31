@@ -1,0 +1,25 @@
+.truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: var(--space-0);
+}
+
+.multi {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+}
+
+.lines1 {
+  -webkit-line-clamp: 1;
+}
+
+.lines2 {
+  -webkit-line-clamp: 2;
+}
+
+.lines3 {
+  -webkit-line-clamp: 3;
+}

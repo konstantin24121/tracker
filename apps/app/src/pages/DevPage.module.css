@@ -1,0 +1,114 @@
+.layout {
+  display: grid;
+  grid-template-columns: var(--size-dev-catalog) var(--grid-track);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.catalog {
+  position: sticky;
+  top: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.catalogButton {
+  display: flex;
+  align-items: center;
+  width: var(--size-full);
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: var(--color-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.catalogButton:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.catalogActive {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-10);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-7);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: flex-end;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: var(--size-menu-min);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+.stackPreview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: var(--size-full);
+}
+
+.swatchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: var(--space-13);
+}
+
+.swatchColor {
+  height: var(--space-10);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: var(--grid-track);
+  }
+
+  .catalog {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

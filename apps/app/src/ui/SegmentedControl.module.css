@@ -1,0 +1,26 @@
+.group {
+  display: inline-flex;
+  padding: var(--space-2);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.item {
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-6);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-transparent);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.item:hover {
+  color: var(--color-text);
+}
+
+.active {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+}

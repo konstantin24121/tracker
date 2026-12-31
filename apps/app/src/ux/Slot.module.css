@@ -1,0 +1,12 @@
+.slot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: var(--space-0);
+}
+
+.grow {
+  flex: var(--flex-1);
+  min-width: var(--space-12);
+}

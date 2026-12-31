@@ -30,7 +30,26 @@ export type IconName =
   | 'google'
   | 'apple'
   | 'download'
-  | 'sync';
+  | 'sync'
+  | 'calendar'
+  | 'clock'
+  | 'chevronUp'
+  | 'filter'
+  | 'tag'
+  | 'flag'
+  | 'paperclip'
+  | 'link'
+  | 'trash'
+  | 'edit'
+  | 'info'
+  | 'warning'
+  | 'columns'
+  | 'grip'
+  | 'eye'
+  | 'copy'
+  | 'minus'
+  | 'inbox'
+  | 'layout';
 
 export type IconSize = 'sm' | 'md' | 'lg';
 
@@ -202,6 +221,126 @@ const paths: Record<Exclude<IconName, 'google'>, ReactNode> = {
       <path d="M3.4 3.4v2.6h2.6" {...stroke} />
       <path d="M3.4 9.8A4.8 4.8 0 0 0 11.9 10.9" {...stroke} />
       <path d="M12.6 12.6V10h-2.6" {...stroke} />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="2.6" y="3.6" width="10.8" height="9.8" rx="1.4" {...stroke} />
+      <path d="M2.6 6.6h10.8" {...stroke} />
+      <path d="M5.4 2.6v2" {...stroke} />
+      <path d="M10.6 2.6v2" {...stroke} />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="8" cy="8" r="5.2" {...stroke} />
+      <path d="M8 5.2V8l2.2 1.4" {...stroke} />
+    </>
+  ),
+  chevronUp: <path d="M4 9.8 8 5.8 12 9.8" {...stroke} />,
+  filter: (
+    <>
+      <path d="M2.8 4h10.4L9.4 8.4v3.4L6.6 13V8.4L2.8 4Z" {...stroke} />
+    </>
+  ),
+  tag: (
+    <>
+      <path
+        d="M2.8 8.6 7.4 13.2a1.2 1.2 0 0 0 1.7 0l4.1-4.1a1.2 1.2 0 0 0 0-1.7L8.6 2.8H4.2A1.4 1.4 0 0 0 2.8 4.2v4.4Z"
+        {...stroke}
+      />
+      <circle cx="5.4" cy="5.4" r="0.7" fill="currentColor" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M4 13.2V3.2" {...stroke} />
+      <path d="M4 3.4h7.4L9.8 6.2 11.4 9H4" {...stroke} />
+    </>
+  ),
+  paperclip: (
+    <path
+      d="M10.8 7.2 6.6 11.4a2.2 2.2 0 1 1-3.1-3.1l5.2-5.2a1.5 1.5 0 0 1 2.1 2.1L6.2 9.8"
+      {...stroke}
+    />
+  ),
+  link: (
+    <>
+      <path d="M6.6 9.4 9.4 6.6" {...stroke} />
+      <path d="M7.2 5.2 8.4 4a2.3 2.3 0 0 1 3.2 3.2L10.4 8.4" {...stroke} />
+      <path d="M8.8 10.8 7.6 12a2.3 2.3 0 1 1-3.2-3.2L5.6 7.6" {...stroke} />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M3.4 5h9.2" {...stroke} />
+      <path d="M6.2 5V3.8h3.6V5" {...stroke} />
+      <path d="M4.6 5.2 5.2 12.4h5.6l.6-7.2" {...stroke} />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M9.6 3.6 12.4 6.4 6.2 12.6H3.4V9.8L9.6 3.6Z" {...stroke} />
+      <path d="M8.4 4.8 11.2 7.6" {...stroke} />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="8" cy="8" r="5.2" {...stroke} />
+      <path d="M8 7.2v3.4" {...stroke} />
+      <path d="M8 5.2h.01" {...stroke} />
+    </>
+  ),
+  warning: (
+    <>
+      <path d="M8 3.2 13.2 12.4H2.8L8 3.2Z" {...stroke} />
+      <path d="M8 6.6v2.6" {...stroke} />
+      <path d="M8 11h.01" {...stroke} />
+    </>
+  ),
+  columns: (
+    <>
+      <rect x="2.6" y="3.2" width="4.6" height="9.6" rx="1" {...stroke} />
+      <rect x="8.8" y="3.2" width="4.6" height="9.6" rx="1" {...stroke} />
+    </>
+  ),
+  grip: (
+    <>
+      <circle cx="6" cy="4.4" r="0.8" fill="currentColor" />
+      <circle cx="10" cy="4.4" r="0.8" fill="currentColor" />
+      <circle cx="6" cy="8" r="0.8" fill="currentColor" />
+      <circle cx="10" cy="8" r="0.8" fill="currentColor" />
+      <circle cx="6" cy="11.6" r="0.8" fill="currentColor" />
+      <circle cx="10" cy="11.6" r="0.8" fill="currentColor" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.4 8s2.2-3.8 5.6-3.8S13.6 8 13.6 8s-2.2 3.8-5.6 3.8S2.4 8 2.4 8Z" {...stroke} />
+      <circle cx="8" cy="8" r="1.6" {...stroke} />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="5.4" y="5.4" width="7.2" height="7.2" rx="1.2" {...stroke} />
+      <path
+        d="M10.6 5.4V4.2A1.2 1.2 0 0 0 9.4 3H4.2A1.2 1.2 0 0 0 3 4.2v5.2A1.2 1.2 0 0 0 4.2 10.6H5.4"
+        {...stroke}
+      />
+    </>
+  ),
+  minus: <path d="M3.5 8h9" {...stroke} />,
+  inbox: (
+    <>
+      <path d="M2.8 8.4 4.4 3.6h7.2l1.6 4.8v4.2H2.8V8.4Z" {...stroke} />
+      <path d="M2.8 8.4h3.2l.8 1.6h2.4l.8-1.6h3.2" {...stroke} />
+    </>
+  ),
+  layout: (
+    <>
+      <rect x="2.6" y="3.2" width="10.8" height="9.6" rx="1.4" {...stroke} />
+      <path d="M2.6 6.4h10.8" {...stroke} />
+      <path d="M6.6 6.4v6.4" {...stroke} />
     </>
   ),
 };

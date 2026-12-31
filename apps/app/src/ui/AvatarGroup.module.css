@@ -1,0 +1,26 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.item {
+  display: inline-flex;
+  margin-left: calc(var(--space-4) * -1);
+  border: var(--size-border) solid var(--color-bg);
+  border-radius: var(--radius-full);
+}
+
+.item:first-child {
+  margin-left: var(--space-0);
+}
+
+.extra {
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar-md);
+  height: var(--size-avatar-md);
+  background: var(--color-surface-active);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}

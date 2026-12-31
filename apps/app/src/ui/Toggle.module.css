@@ -41,3 +41,8 @@
 .switch[aria-checked='true'] .knob {
   transform: translateX(calc(var(--size-toggle-width) - var(--size-toggle-knob) - var(--space-2)));
 }
+
+.switch:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

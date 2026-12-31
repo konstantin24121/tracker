@@ -7,7 +7,7 @@ export function Badge({
   className,
   children,
 }: {
-  tone?: 'neutral' | 'accent' | 'success' | 'danger';
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
   className?: string;
   children: ReactNode;
 }) {

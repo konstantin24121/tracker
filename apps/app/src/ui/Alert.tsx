@@ -7,12 +7,12 @@ export function Alert({
   tone = 'info',
   children,
 }: {
-  tone?: 'info' | 'danger' | 'success';
+  tone?: 'info' | 'danger' | 'success' | 'warning';
   children: ReactNode;
 }) {
   return (
     <div className={cx(styles.alert, styles[tone])} role={tone === 'danger' ? 'alert' : 'status'}>
-      <Icon name={tone === 'danger' ? 'alert' : 'check'} size="sm" />
+      <Icon name={tone === 'danger' || tone === 'warning' ? 'alert' : 'check'} size="sm" />
       <div>{children}</div>
     </div>
   );

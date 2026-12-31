@@ -23,6 +23,7 @@
   --color-success: #7dcea0;
   --color-success-muted: rgb(125 206 160 / 16%);
   --color-warning: #e0b15a;
+  --color-warning-muted: rgb(224 177 90 / 16%);
   --color-focus: #d97757;
   --color-overlay: rgb(0 0 0 / 48%);
   --color-shadow: rgb(0 0 0 / 40%);
@@ -98,6 +99,7 @@
   --size-content-max: 720px;
   --size-content-wide: 880px;
   --size-content-table: 1120px;
+  --size-content-dev: 1280px;
   --size-table-min: 720px;
   --size-sync-status-col: 96px;
   --size-login-max: 440px;
@@ -105,6 +107,19 @@
   --size-toggle-width: 32px;
   --size-toggle-height: 18px;
   --size-toggle-knob: 14px;
+  --size-checkbox: 16px;
+  --size-radio: 16px;
+  --size-radio-dot: 8px;
+  --size-slider-track: 4px;
+  --size-slider-thumb: 14px;
+  --size-progress: 6px;
+  --size-skeleton: 12px;
+  --size-calendar: 280px;
+  --size-calendar-day: 32px;
+  --size-tooltip-max: 240px;
+  --size-drawer: 400px;
+  --size-toast: 360px;
+  --size-dev-catalog: 220px;
   --size-spinner: 20px;
   --size-spinner-stroke: 2px;
   --size-border: 1px;
@@ -169,6 +184,8 @@
   --z-header: 25;
   --z-overlay: 30;
   --z-modal: 40;
+  --z-tooltip: 50;
+  --z-toast: 60;
 
   --opacity-disabled: 0.5;
   --opacity-muted: 0.7;

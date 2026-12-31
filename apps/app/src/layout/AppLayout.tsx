@@ -45,7 +45,9 @@ export function AppLayout() {
     ? 'connections'
     : location.pathname.startsWith('/team')
       ? 'team'
-      : 'flows';
+      : location.pathname.startsWith('/dev')
+        ? 'dev'
+        : 'flows';
 
   return (
     <AppShell
@@ -90,6 +92,9 @@ export function AppLayout() {
               onClick={() => navigate('/connections')}
             >
               {t('home.section.connections')}
+            </NavItem>
+            <NavItem icon="layout" active={section === 'dev'} onClick={() => navigate('/dev')}>
+              {t('home.section.dev')}
             </NavItem>
           </SidebarSection>
         </Sidebar>

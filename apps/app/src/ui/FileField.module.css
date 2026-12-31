@@ -1,0 +1,47 @@
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: var(--size-control-lg);
+  padding: var(--space-5) var(--space-6);
+  border: var(--size-border) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-input);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.field:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: var(--space-0);
+}
+
+.label {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+}
+
+.hint {
+  color: var(--color-text-faint);
+  font-size: var(--font-size-sm);
+}
+
+.input {
+  position: absolute;
+  inset: var(--space-0);
+  opacity: var(--space-0);
+  cursor: inherit;
+}

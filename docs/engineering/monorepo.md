@@ -5,7 +5,7 @@
 ```
 tacker/
 ├── apps/
-│   ├── app/            # web (React + Vite)
+│   ├── app/            # web (React + Vite); UI-кит `src/ui`, UX-компоненты `src/ux`
 │   ├── gateway/        # публичный API, авторизация запросов, прокси в сервисы
 │   ├── auth-service/   # Google OAuth, users, sessions
 │   └── connectors/     # OAuth-подключения, шифрование кредов, API источников

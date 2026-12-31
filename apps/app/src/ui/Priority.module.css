@@ -1,0 +1,21 @@
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.highest,
+.high {
+  color: var(--color-danger);
+}
+
+.medium {
+  color: var(--color-warning);
+}
+
+.low,
+.lowest {
+  color: var(--color-text-muted);
+}

@@ -5,11 +5,13 @@ export function Toggle({
   onChange,
   label,
   hideLabel = false,
+  disabled,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   hideLabel?: boolean;
+  disabled?: boolean;
 }) {
   const control = (
     <button
@@ -18,6 +20,7 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       className={styles.switch}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
     >
       <span className={styles.knob} />

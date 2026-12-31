@@ -1,0 +1,19 @@
+.overlay {
+  position: fixed;
+  inset: var(--space-0);
+  z-index: var(--z-modal);
+  display: flex;
+  justify-content: flex-end;
+  background: var(--color-overlay);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--size-drawer), var(--size-full));
+  height: var(--size-full);
+  overflow: auto;
+  border-left: var(--size-border) solid var(--color-border);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-lg);
+}

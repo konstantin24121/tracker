@@ -1,0 +1,29 @@
+.track {
+  width: var(--size-full);
+  height: var(--size-progress);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-active);
+}
+
+.fill {
+  height: var(--size-full);
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-normal) var(--ease-standard);
+}
+
+.accent {
+  background: var(--color-accent);
+}
+
+.success {
+  background: var(--color-success);
+}
+
+.warning {
+  background: var(--color-warning);
+}
+
+.danger {
+  background: var(--color-danger);
+}

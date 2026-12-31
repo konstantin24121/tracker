@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { AppLayout } from './layout/AppLayout';
 import { ConnectionDetailPage } from './pages/ConnectionDetailPage';
 import { ConnectionsPage } from './pages/ConnectionsPage';
+import { DevPage } from './pages/DevPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { TeamPage } from './pages/TeamPage';
@@ -17,6 +18,7 @@ export function App() {
           <Route path="/team" element={<TeamPage />} />
           <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/connections/:kind" element={<ConnectionDetailPage />} />
+          <Route path="/dev" element={<DevPage />} />
         </Route>
       </Route>
     </Routes>

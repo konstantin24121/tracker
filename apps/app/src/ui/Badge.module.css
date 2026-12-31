@@ -25,6 +25,11 @@
   color: var(--color-success);
 }
 
+.warning {
+  background: var(--color-warning-muted);
+  color: var(--color-warning);
+}
+
 .danger {
   background: var(--color-danger-muted);
   color: var(--color-danger);
