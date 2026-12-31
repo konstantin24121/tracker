@@ -7,12 +7,13 @@ export function Select({
   className,
   children,
   invalid,
+  compact,
   ...rest
-}: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean; compact?: boolean }) {
   return (
-    <span className={cx(styles.wrap, className)}>
+    <span className={cx(styles.wrap, compact && styles.compact, className)}>
       <select
-        className={cx(styles.select, invalid && styles.invalid)}
+        className={cx(styles.select, compact && styles.compactSelect, invalid && styles.invalid)}
         aria-invalid={invalid || undefined}
         {...rest}
       >

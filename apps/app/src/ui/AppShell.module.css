@@ -1,5 +1,6 @@
 .shell {
   --sidebar-inset: var(--space-0);
+  --panel-inset: var(--space-0);
 
   display: flex;
   flex-direction: var(--layout-direction);
@@ -11,6 +12,10 @@
 
 .shellDocked {
   --sidebar-inset: var(--size-sidebar);
+}
+
+.shellPanel {
+  --panel-inset: var(--size-panel);
 }
 
 .sidebarSlot {
@@ -60,4 +65,14 @@
   flex: var(--flex-1);
   min-height: var(--space-0);
   overflow: auto;
+}
+
+.contentFill {
+  overflow: hidden;
+}
+
+@media (max-width: 960px) {
+  .shellPanel {
+    --panel-inset: var(--space-0);
+  }
 }

@@ -14,11 +14,13 @@ import {
   Button,
   ButtonGroup,
   Card,
+  ChatThink,
   Checkbox,
   Chip,
   Code,
   CodeBlock,
   Combobox,
+  Composer,
   DatePicker,
   DateTimePicker,
   Divider,
@@ -40,6 +42,8 @@ import {
   MenuItem,
   MenuLabel,
   MenuSeparator,
+  Message,
+  MessageThread,
   Modal,
   MultiSelect,
   NumberInput,
@@ -55,6 +59,7 @@ import {
   Skeleton,
   Slider,
   Spinner,
+  SplitPane,
   Stack,
   Stat,
   StatusDot,
@@ -67,6 +72,7 @@ import {
   TableHeader,
   TableRow,
   Tabs,
+  TabStrip,
   Text,
   Textarea,
   TextLink,
@@ -99,6 +105,7 @@ const SECTIONS = [
   'navigation',
   'overlays',
   'tracker',
+  'chat',
   'ux',
 ] as const;
 
@@ -236,6 +243,7 @@ export function DevPage() {
     navigation: t('dev.section.navigation'),
     overlays: t('dev.section.overlays'),
     tracker: t('dev.section.tracker'),
+    chat: t('dev.section.chat'),
     ux: t('dev.section.ux'),
   } as const;
 
@@ -702,6 +710,46 @@ export function DevPage() {
                         value={tab}
                         onChange={setTab}
                       />
+                      <div className={styles.tabStripPreview}>
+                        <TabStrip
+                          items={[
+                            {
+                              id: 'all',
+                              label: t('dev.sample.all'),
+                              icon: <Icon name="chat" size="sm" />,
+                            },
+                            {
+                              id: 'mine',
+                              label: t('dev.sample.mine'),
+                              icon: <Icon name="chat" size="sm" />,
+                            },
+                            {
+                              id: 'review',
+                              label: 'QG review board',
+                              icon: <Icon name="chat" size="sm" />,
+                            },
+                            {
+                              id: 'release',
+                              label: 'Release notes',
+                              icon: <Icon name="chat" size="sm" />,
+                            },
+                            {
+                              id: 'sync',
+                              label: 'Sync errors',
+                              icon: <Icon name="chat" size="sm" />,
+                            },
+                          ]}
+                          value={tab}
+                          onChange={setTab}
+                          onClose={() => undefined}
+                          closeLabel={t('flow.closeChat')}
+                          actions={
+                            <IconButton label={t('home.newChat')} size="sm">
+                              <Icon name="plus" size="sm" />
+                            </IconButton>
+                          }
+                        />
+                      </div>
                       <SegmentedControl
                         items={[
                           { id: 'board', label: t('dev.sample.board') },
@@ -742,6 +790,24 @@ export function DevPage() {
                           },
                         ]}
                       />
+                      <div className={styles.splitPreview}>
+                        <SplitPane
+                          startMinToken="--size-calendar"
+                          endMinToken="--size-panel"
+                          defaultEndToken="--size-panel"
+                          handleLabel={t('flow.resizeChat')}
+                          start={
+                            <div className={styles.splitPane}>
+                              <Text>{t('flow.layer.visualization')}</Text>
+                            </div>
+                          }
+                          end={
+                            <div className={styles.splitPane}>
+                              <Text>{t('flow.chatEmptyTitle')}</Text>
+                            </div>
+                          }
+                        />
+                      </div>
                       <Toolbar>
                         <ToolbarGroup>
                           <Button size="sm" icon={<Icon name="filter" size="sm" />}>
@@ -763,6 +829,21 @@ export function DevPage() {
                         <MenuSeparator />
                         <MenuItem tone="danger" icon={<Icon name="trash" size="sm" />}>
                           {t('dev.sample.remove')}
+                        </MenuItem>
+                      </Menu>
+                      <Menu
+                        inline
+                        placement="up"
+                        trigger={<Button size="sm">{t('home.agentSelect')}</Button>}
+                      >
+                        <MenuItem icon={<AgentIcon kind="claude" size="sm" />}>
+                          {t('agent.claude')}
+                        </MenuItem>
+                        <MenuItem icon={<AgentIcon kind="cursor" size="sm" />}>
+                          {t('agent.cursor')}
+                        </MenuItem>
+                        <MenuItem icon={<AgentIcon kind="openai" size="sm" />}>
+                          {t('agent.openai')}
                         </MenuItem>
                       </Menu>
                     </div>
@@ -849,6 +930,32 @@ export function DevPage() {
                     <AgentIcon kind="claude" />
                     <AgentIcon kind="cursor" />
                     <AgentIcon kind="openai" />
+                  </Playground>
+                </section>
+              ) : null}
+
+              {section === 'chat' ? (
+                <section className={styles.section}>
+                  <Playground title="Message / Think / Composer">
+                    <div className={styles.stackPreview}>
+                      <ChatThink label={t('flow.thinking')} pending />
+                      <MessageThread>
+                        <Message role="user">Show my open Jira tasks as a board.</Message>
+                        <Message
+                          role="assistant"
+                          thinking="The user wants a kanban of assigned Jira issues. I should confirm the entity and the status columns."
+                          thinkingLabel={t('flow.thoughtFor', { seconds: 4 })}
+                        >
+                          {
+                            'The entity is a **task card**. Next I will set the data filter to issues where you are the assignee.'
+                          }
+                        </Message>
+                      </MessageThread>
+                      <Composer
+                        placeholder={t('flow.composerPlaceholder')}
+                        usage={t('flow.usageTokens', { count: 1240 })}
+                      />
+                    </div>
                   </Playground>
                 </section>
               ) : null}

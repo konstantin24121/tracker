@@ -1,0 +1,73 @@
+.pane {
+  display: flex;
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+  height: var(--size-full);
+  overflow: hidden;
+}
+
+.start,
+.end {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+  height: var(--size-full);
+}
+
+.start {
+  flex: var(--flex-1);
+  min-width: var(--split-start-min);
+}
+
+.end {
+  flex: var(--flex-none);
+  width: var(--split-end);
+  min-width: var(--split-end-min);
+}
+
+.handle {
+  position: relative;
+  flex: var(--flex-none);
+  width: var(--size-split-handle);
+  margin-inline: calc((var(--size-split-line) - var(--size-split-handle)) / 2);
+  cursor: col-resize;
+  background: var(--color-transparent);
+  touch-action: none;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-0);
+  left: var(--size-half);
+  width: var(--size-split-line);
+  background: var(--color-border);
+  transform: translateX(-50%);
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background: var(--color-border-strong);
+}
+
+.handle:focus-visible {
+  outline: none;
+}
+
+.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.stacked {
+  flex-direction: column;
+}
+
+.stacked .start,
+.stacked .end {
+  width: var(--size-full);
+  min-width: var(--space-0);
+  flex: var(--flex-1);
+}

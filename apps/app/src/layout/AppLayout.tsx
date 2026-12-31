@@ -7,6 +7,7 @@ import { meQueryKey, useMe } from '../auth/useMe';
 import {
   AppShell,
   Icon,
+  IconButton,
   Menu,
   MenuItem,
   MenuLabel,
@@ -17,7 +18,10 @@ import {
   SidebarSection,
   UserChip,
 } from '../ui';
+import { flowEditPath } from '../flows/paths';
+import { useCreateAndOpenFlow } from '../flows/useFlows';
 import { SettingsDialog, type SettingsSection } from '../pages/SettingsDialog';
+import { FlowsNav } from './FlowsNav';
 
 export function AppLayout() {
   const { t } = useTranslation();
@@ -27,6 +31,7 @@ export function AppLayout() {
   const location = useLocation();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSection>('account');
+  const createFlow = useCreateAndOpenFlow();
 
   const openSettings = (section: SettingsSection) => {
     setSettingsSection(section);
@@ -82,9 +87,27 @@ export function AppLayout() {
         >
           <SearchField placeholder={t('common.search')} />
           <SidebarSection>
-            <NavItem icon="spark" active={section === 'flows'} onClick={() => navigate('/')}>
+            <NavItem
+              icon="spark"
+              active={location.pathname === '/'}
+              onClick={() => navigate('/')}
+              action={
+                <IconButton
+                  label={t('home.newFlow')}
+                  size="sm"
+                  disabled={createFlow.isPending}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    createFlow.createAndOpen(t('home.newFlow'), (id) => navigate(flowEditPath(id)));
+                  }}
+                >
+                  <Icon name="plus" size="sm" />
+                </IconButton>
+              }
+            >
               {t('home.section.flows')}
             </NavItem>
+            <FlowsNav />
             <NavItem icon="user" active={section === 'team'} onClick={() => navigate('/team')}>
               {t('home.section.team')}
             </NavItem>

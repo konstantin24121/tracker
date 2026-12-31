@@ -6,6 +6,8 @@ import { AgentsPage } from './pages/AgentsPage';
 import { ConnectionDetailPage } from './pages/ConnectionDetailPage';
 import { ConnectionsPage } from './pages/ConnectionsPage';
 import { DevPage } from './pages/DevPage';
+import { FlowPage } from './pages/FlowPage';
+import { FlowViewPage } from './pages/FlowViewPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { TeamPage } from './pages/TeamPage';
@@ -17,6 +19,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/flows/:flowId" element={<FlowViewPage />} />
+          <Route path="/flows/:flowId/edit" element={<FlowPage />} />
           <Route path="/team" element={<TeamPage />} />
           <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/connections/:kind" element={<ConnectionDetailPage />} />

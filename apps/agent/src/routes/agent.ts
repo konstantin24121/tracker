@@ -4,6 +4,7 @@ import {
   AgentChatBody,
   AgentKind,
   ConnectAgentTokenBody,
+  CreateConversationBody,
   type AgentCatalogItem,
   type AgentsCatalogResponse,
 } from '@tacker/shared';
@@ -16,16 +17,22 @@ import {
 import type { AgentCredentialsRepository } from '../credentials/repository.js';
 import {
   newMessage,
+  toChatHistory,
   toConversationDto,
+  toConversationListItem,
   type ConversationsRepository,
 } from '../conversations/repository.js';
 import { AgentDefaultBaseUrl, AgentKinds } from '../defaults.js';
+import { readOwnedFlow, updateOwnedFlow } from '../flows.js';
+import { splitFlowInstructions } from '../instructions.js';
 import { completeChat, defaultModel, verifyAgentToken } from '../providers/chat.js';
 import { isInvalidCredentials, ProviderError } from '../providers/errors.js';
 import { normalizeOpenAiBaseUrl } from '../providers/http.js';
 
 const KindParams = z.object({ kind: AgentKind });
 const ConnectionParams = z.object({ id: z.string() });
+const ConversationParams = z.object({ id: z.string() });
+const FlowQuery = z.object({ flowId: z.string().min(1) });
 
 export interface AgentRoutesDeps {
   config: AgentConfig;
@@ -129,17 +136,60 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     return { ok: true as const };
   });
 
-  app.get('/agent/conversations/current', async (request, reply) => {
+  app.get('/agent/conversations', async (request, reply) => {
     const identity = requireIdentity(request, reply);
     if (!identity) return;
-    const current = await conversations.findCurrent(identity.userId);
-    return { conversation: current ? toConversationDto(current) : null };
+    const { flowId } = FlowQuery.parse(request.query);
+    const docs = await conversations.listByFlow(identity.userId, flowId);
+    return { items: docs.map(toConversationListItem) };
   });
 
-  app.delete('/agent/conversations/current', async (request, reply) => {
+  app.post('/agent/conversations', async (request, reply) => {
     const identity = requireIdentity(request, reply);
     if (!identity) return;
-    await conversations.deleteCurrent(identity.userId);
+    const body = CreateConversationBody.parse(request.body);
+
+    let flow;
+    try {
+      flow = await readOwnedFlow(config.FLOWS_URL, body.flowId, identity);
+    } catch (error) {
+      request.log.error({ err: error, flowId: body.flowId }, 'Не удалось прочитать Flow');
+      return sendError(reply, 502, 'UPSTREAM_UNAVAILABLE', 'Сервис Flow временно недоступен');
+    }
+    if (!flow) return sendError(reply, 404, 'NOT_FOUND', 'Flow не найден');
+
+    const owned = await connections.findOwned(body.connectionId, identity.userId);
+    if (!owned) {
+      return sendError(reply, 409, 'AGENT_NOT_CONNECTED', 'Сначала подключите агента');
+    }
+    if (owned.status !== 'active') {
+      return sendError(reply, 409, 'CONNECTION_INVALID', 'Подключение агента нужно обновить');
+    }
+
+    const conversation = await conversations.create({
+      ownerId: identity.userId,
+      flowId: body.flowId,
+      connectionId: owned._id.toHexString(),
+      kind: owned.kind,
+    });
+    return { conversation: toConversationDto(conversation) };
+  });
+
+  app.get('/agent/conversations/:id', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+    const { id } = ConversationParams.parse(request.params);
+    const conversation = await conversations.findOwned(id, identity.userId);
+    if (!conversation) return sendError(reply, 404, 'NOT_FOUND', 'Диалог не найден');
+    return { conversation: toConversationDto(conversation) };
+  });
+
+  app.delete('/agent/conversations/:id', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+    const { id } = ConversationParams.parse(request.params);
+    const conversation = await conversations.deleteOwned(id, identity.userId);
+    if (!conversation) return sendError(reply, 404, 'NOT_FOUND', 'Диалог не найден');
     return { ok: true as const };
   });
 
@@ -147,6 +197,15 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     const identity = requireIdentity(request, reply);
     if (!identity) return;
     const body = AgentChatBody.parse(request.body);
+
+    let flow;
+    try {
+      flow = await readOwnedFlow(config.FLOWS_URL, body.flowId, identity);
+    } catch (error) {
+      request.log.error({ err: error, flowId: body.flowId }, 'Не удалось прочитать Flow');
+      return sendError(reply, 502, 'UPSTREAM_UNAVAILABLE', 'Сервис Flow временно недоступен');
+    }
+    if (!flow) return sendError(reply, 404, 'NOT_FOUND', 'Flow не найден');
 
     const owned = body.connectionId
       ? await connections.findOwned(body.connectionId, identity.userId)
@@ -167,32 +226,46 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
 
     let conversation = body.conversationId
       ? await conversations.findOwned(body.conversationId, identity.userId)
-      : await conversations.findCurrent(identity.userId);
+      : null;
+    if (body.conversationId && (!conversation || conversation.flowId !== body.flowId)) {
+      return sendError(reply, 404, 'NOT_FOUND', 'Диалог не найден');
+    }
     if (
-      !conversation ||
-      conversation.connectionId !== owned._id.toHexString() ||
-      conversation.kind !== owned.kind
+      conversation &&
+      conversation.messages.length > 0 &&
+      conversation.connectionId !== owned._id.toHexString()
     ) {
+      return sendError(reply, 409, 'AGENT_LOCKED', 'Агента можно выбрать только в начале диалога');
+    }
+    if (!conversation) {
       conversation = await conversations.create({
         ownerId: identity.userId,
+        flowId: body.flowId,
         connectionId: owned._id.toHexString(),
         kind: owned.kind,
       });
+    } else if (
+      conversation.connectionId !== owned._id.toHexString() ||
+      conversation.kind !== owned.kind
+    ) {
+      const switched = await conversations.updateConnection(
+        conversation._id,
+        identity.userId,
+        owned._id.toHexString(),
+        owned.kind,
+      );
+      if (!switched) return sendError(reply, 500, 'INTERNAL', 'Не удалось сохранить диалог');
+      conversation = switched;
     }
 
     const userMessage = newMessage('user', body.content);
     const history = [
-      ...conversation.messages.map((message) => ({
-        id: message.id,
-        role: message.role,
-        content: message.content,
-        createdAt: message.createdAt.toISOString(),
-      })),
+      ...toChatHistory(conversation.messages),
       {
-        id: userMessage.id,
         role: userMessage.role,
         content: userMessage.content,
-        createdAt: userMessage.createdAt.toISOString(),
+        thinking: userMessage.thinking,
+        thinkingSignature: userMessage.thinkingSignature,
       },
     ];
 
@@ -201,18 +274,38 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         config,
         connection: owned,
         apiToken: stored.apiToken,
+        flow,
         history,
         latestUserMessage: body.content,
         cursorAgentId: conversation.cursorAgentId,
       });
-      const assistantMessage = newMessage('assistant', result.text);
+      const parsed = splitFlowInstructions(result.text);
+      let nextFlow = flow;
+      if (parsed.instructions) {
+        try {
+          nextFlow = await updateOwnedFlow(config.FLOWS_URL, body.flowId, identity, {
+            instructions: parsed.instructions,
+          });
+        } catch (error) {
+          request.log.error(
+            { err: error, flowId: body.flowId },
+            'Не удалось сохранить инструкции Flow',
+          );
+        }
+      }
+      const assistantMessage = newMessage('assistant', parsed.reply, {
+        thinking: result.thinking,
+        thinkingSignature: result.thinkingSignature,
+        thinkingDurationMs: result.thinkingDurationMs,
+      });
       const updated = await conversations.appendMessages(
         conversation._id,
         [userMessage, assistantMessage],
         owned.kind === 'cursor' ? result.cursorAgentId : undefined,
+        result.usage,
       );
       if (!updated) return sendError(reply, 500, 'INTERNAL', 'Не удалось сохранить диалог');
-      return { conversation: toConversationDto(updated) };
+      return { conversation: toConversationDto(updated), flow: nextFlow };
     } catch (error) {
       if (isInvalidCredentials(error)) {
         await connections.markInvalid(owned._id);

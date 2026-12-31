@@ -22,19 +22,42 @@ export type Stage = z.infer<typeof Stage>;
 export const FlowStatus = z.enum(['draft', 'active', 'paused']);
 export type FlowStatus = z.infer<typeof FlowStatus>;
 
+/** Настройки слоя данных: человеческое описание и правило, которое исполняет приложение. */
+export const FlowDataSettings = z.object({
+  description: z.string(),
+  entity: z.record(z.string(), z.unknown()).nullable(),
+  filter: z.record(z.string(), z.unknown()).nullable(),
+});
+export type FlowDataSettings = z.infer<typeof FlowDataSettings>;
+
+/** Настройки слоя визуализации: человеческое описание вида и схема UI. */
+export const FlowVisualizationSettings = z.object({
+  description: z.string(),
+  schema: z.record(z.string(), z.unknown()).nullable(),
+});
+export type FlowVisualizationSettings = z.infer<typeof FlowVisualizationSettings>;
+
+export const FlowSettings = z.object({
+  data: FlowDataSettings,
+  visualization: FlowVisualizationSettings,
+});
+export type FlowSettings = z.infer<typeof FlowSettings>;
+
 export const Flow = z.object({
   id: z.string(),
   ownerId: z.string(),
-  name: z.string(),
+  title: z.string(),
   status: FlowStatus,
-  connectionIds: z.array(z.string()),
-  stages: z.array(Stage),
-  syncIntervalMinutes: z.number().int().positive(),
-  /** Версия активного скрипта флоу (см. FlowScript). */
-  activeScriptVersion: z.number().int().nullable(),
-  /** Описание представления, сформированное агентом по пожеланиям пользователя. */
-  view: z.record(z.string(), z.unknown()).nullable(),
+  settings: FlowSettings,
+  instructions: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 export type Flow = z.infer<typeof Flow>;
+
+export function emptyFlowSettings(): FlowSettings {
+  return {
+    data: { description: '', entity: null, filter: null },
+    visualization: { description: '', schema: null },
+  };
+}

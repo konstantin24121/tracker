@@ -11,6 +11,7 @@ export const ApiErrorCode = z.enum([
   'INVALID_CREDENTIALS',
   'OAUTH_NOT_CONFIGURED',
   'AGENT_NOT_CONNECTED',
+  'AGENT_LOCKED',
   'PROVIDER_ERROR',
   'INTERNAL',
 ]);

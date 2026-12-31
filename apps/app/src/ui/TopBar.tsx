@@ -10,10 +10,12 @@ export function TopBar({
   title,
   leading,
   actions,
+  endInset,
 }: {
   title: ReactNode;
   leading?: ReactNode;
   actions?: ReactNode;
+  endInset?: number;
 }) {
   const { t } = useTranslation();
   const sidebarUi = useSidebarUi();
@@ -44,7 +46,11 @@ export function TopBar({
   }, [sidebarUi]);
 
   return (
-    <header ref={barRef} className={cx(styles.bar, sidebarOpen && styles.barOpen)}>
+    <header
+      ref={barRef}
+      className={cx(styles.bar, sidebarOpen && styles.barOpen)}
+      style={endInset ? { right: endInset } : undefined}
+    >
       <div className={styles.chrome}>
         <div ref={navRef} className={styles.nav}>
           {sidebarUi ? (
@@ -63,7 +69,11 @@ export function TopBar({
       <div className={styles.pageHead}>
         <div className={styles.heading}>
           {leading ? <div className={styles.nav}>{leading}</div> : null}
-          <h1 className={styles.title}>{title}</h1>
+          {typeof title === 'string' ? (
+            <h1 className={styles.title}>{title}</h1>
+          ) : (
+            <div className={styles.title}>{title}</div>
+          )}
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>

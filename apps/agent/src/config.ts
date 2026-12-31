@@ -10,6 +10,7 @@ const ConfigSchema = z.object({
   AGENT_CURSOR_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   HOST: z.string().default('127.0.0.1'),
   AGENT_PORT: z.coerce.number().int().positive().default(4003),
+  FLOWS_URL: z.url().default('http://127.0.0.1:4004'),
 });
 
 export type AgentConfig = z.infer<typeof ConfigSchema> & {

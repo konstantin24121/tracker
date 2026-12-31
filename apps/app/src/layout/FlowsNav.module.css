@@ -1,0 +1,60 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-0) var(--space-2) var(--space-8);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  width: var(--size-full);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.row:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.active {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  flex: var(--flex-none);
+  padding-right: var(--space-1);
+  opacity: 0;
+}
+
+.row:hover .more,
+.row:focus-within .more,
+.active .more {
+  opacity: 1;
+}
+
+.edit {
+  width: var(--size-full);
+}

@@ -1,15 +1,52 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ChatMarkdown } from './ChatMarkdown';
+import { ChatThink } from './ChatThink';
 import { cx } from './cx';
 import styles from './Message.module.css';
 
 export function MessageThread({ children }: { children: ReactNode }) {
-  return <div className={styles.thread}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.scrollTop = node.scrollHeight;
+  });
+
+  return (
+    <div ref={ref} className={styles.thread}>
+      {children}
+    </div>
+  );
 }
 
-export function Message({ role, children }: { role: 'user' | 'assistant'; children: ReactNode }) {
+export function Message({
+  role,
+  thinking,
+  thinkingLabel,
+  pending,
+  children,
+}: {
+  role: 'user' | 'assistant';
+  thinking?: string | null;
+  thinkingLabel?: string;
+  pending?: boolean;
+  children?: ReactNode;
+}) {
+  const text = typeof children === 'string' ? children : null;
+
   return (
     <div className={cx(styles.row, styles[role])}>
-      <div className={styles.bubble}>{children}</div>
+      <div className={styles.bubble}>
+        {role === 'assistant' && (pending || thinking || thinkingLabel) ? (
+          <ChatThink
+            label={thinkingLabel ?? ''}
+            pending={pending}
+            children={pending ? null : thinking}
+          />
+        ) : null}
+        {text ? role === 'assistant' ? <ChatMarkdown text={text} /> : text : children}
+      </div>
     </div>
   );
 }

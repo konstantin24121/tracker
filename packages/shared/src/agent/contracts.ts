@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { AgentConnection, AgentKind, Conversation } from '../domain/agent.js';
+import { AgentConnection, AgentKind, Conversation, ConversationListItem } from '../domain/agent.js';
+import { Flow } from '../domain/flow.js';
 
 export const AgentCatalogItem = z.object({
   kind: AgentKind,
@@ -32,13 +33,30 @@ export const ConnectAgentTokenBody = z.object({
 });
 export type ConnectAgentTokenBody = z.infer<typeof ConnectAgentTokenBody>;
 
-export const CurrentConversationResponse = z.object({
-  conversation: Conversation.nullable(),
+export const ConversationsListResponse = z.object({
+  items: z.array(ConversationListItem),
 });
-export type CurrentConversationResponse = z.infer<typeof CurrentConversationResponse>;
+export type ConversationsListResponse = z.infer<typeof ConversationsListResponse>;
+
+export const ConversationResponse = z.object({
+  conversation: Conversation,
+});
+export type ConversationResponse = z.infer<typeof ConversationResponse>;
+
+export const CreateConversationBody = z.object({
+  flowId: z.string().min(1),
+  connectionId: z.string().min(1),
+});
+export type CreateConversationBody = z.infer<typeof CreateConversationBody>;
+
+export const DeleteConversationResponse = z.object({
+  ok: z.literal(true),
+});
+export type DeleteConversationResponse = z.infer<typeof DeleteConversationResponse>;
 
 export const AgentChatBody = z.object({
   content: z.string().trim().min(1).max(16_000),
+  flowId: z.string().min(1),
   connectionId: z.string().min(1).optional(),
   conversationId: z.string().min(1).optional(),
 });
@@ -46,10 +64,6 @@ export type AgentChatBody = z.infer<typeof AgentChatBody>;
 
 export const AgentChatResponse = z.object({
   conversation: Conversation,
+  flow: Flow,
 });
 export type AgentChatResponse = z.infer<typeof AgentChatResponse>;
-
-export const ResetConversationResponse = z.object({
-  ok: z.literal(true),
-});
-export type ResetConversationResponse = z.infer<typeof ResetConversationResponse>;

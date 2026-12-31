@@ -85,7 +85,13 @@ export function AppShell({
         },
       }}
     >
-      <div className={cx(styles.shell, docked && styles.shellDocked)}>
+      <div
+        className={cx(
+          styles.shell,
+          docked && styles.shellDocked,
+          Boolean(panel) && styles.shellPanel,
+        )}
+      >
         <div
           className={cx(
             styles.sidebarSlot,
@@ -104,6 +110,6 @@ export function AppShell({
   );
 }
 
-export function AppContent({ children }: { children: ReactNode }) {
-  return <div className={styles.content}>{children}</div>;
+export function AppContent({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+  return <div className={cx(styles.content, fill && styles.contentFill)}>{children}</div>;
 }

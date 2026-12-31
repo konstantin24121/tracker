@@ -82,6 +82,30 @@
   width: var(--size-full);
 }
 
+.tabStripPreview {
+  width: var(--size-flow-chat);
+  max-width: var(--size-full);
+  height: var(--size-header);
+  --tab-strip-fade: var(--color-bg);
+}
+
+.splitPreview {
+  width: var(--size-full);
+  height: var(--size-drawer);
+  border: var(--size-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.splitPane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--size-full);
+  padding: var(--space-6);
+  background: var(--color-bg-elevated);
+}
+
 .swatchRow {
   display: flex;
   flex-wrap: wrap;

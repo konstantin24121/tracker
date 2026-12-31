@@ -4,17 +4,23 @@ import {
   AgentConnectionResponse,
   AgentsCatalogResponse,
   ApiRoutes,
-  CurrentConversationResponse,
+  ConversationResponse,
+  ConversationsListResponse,
+  DeleteConversationResponse,
   DisconnectAgentResponse,
-  ResetConversationResponse,
   type AgentChatBody,
   type AgentKind,
   type ConnectAgentTokenBody,
+  type CreateConversationBody,
 } from '@tacker/shared';
 import { apiRequest } from '../api/client';
+import { flowQueryKey } from '../flows/useFlows';
 
 export const agentsQueryKey = ['agents'] as const;
-export const conversationQueryKey = ['agent', 'conversation'] as const;
+export const conversationsQueryKey = (flowId: string) =>
+  ['agent', 'conversations', flowId] as const;
+export const conversationQueryKey = (conversationId: string) =>
+  ['agent', 'conversation', conversationId] as const;
 
 export function useAgentsCatalog() {
   return useQuery({
@@ -53,19 +59,60 @@ export function useDisconnectAgent(connectionId: string | undefined) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agentsQueryKey });
-      queryClient.invalidateQueries({ queryKey: conversationQueryKey });
+      queryClient.invalidateQueries({ queryKey: ['agent'] });
     },
   });
 }
 
-export function useCurrentConversation() {
+export function useConversations(flowId: string | undefined) {
   return useQuery({
-    queryKey: conversationQueryKey,
-    queryFn: () => apiRequest(ApiRoutes.agent.currentConversation, CurrentConversationResponse),
+    queryKey: conversationsQueryKey(flowId ?? ''),
+    enabled: Boolean(flowId),
+    queryFn: () => apiRequest(ApiRoutes.agent.conversations(flowId!), ConversationsListResponse),
   });
 }
 
-export function useAgentChat() {
+export function useConversation(conversationId: string | undefined) {
+  return useQuery({
+    queryKey: conversationQueryKey(conversationId ?? ''),
+    enabled: Boolean(conversationId),
+    queryFn: () => apiRequest(ApiRoutes.agent.conversation(conversationId!), ConversationResponse),
+  });
+}
+
+export function useCreateConversation(flowId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateConversationBody) =>
+      apiRequest(ApiRoutes.agent.createConversation, ConversationResponse, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    onSuccess: (data) => {
+      if (!flowId) return;
+      queryClient.setQueryData(conversationQueryKey(data.conversation.id), data);
+      void queryClient.invalidateQueries({ queryKey: conversationsQueryKey(flowId) });
+    },
+  });
+}
+
+export function useDeleteConversation(flowId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (conversationId: string) =>
+      apiRequest(ApiRoutes.agent.conversation(conversationId), DeleteConversationResponse, {
+        method: 'DELETE',
+      }),
+    onSuccess: (_data, conversationId) => {
+      queryClient.removeQueries({ queryKey: conversationQueryKey(conversationId) });
+      if (!flowId) return;
+      void queryClient.invalidateQueries({ queryKey: conversationsQueryKey(flowId) });
+    },
+  });
+}
+
+export function useAgentChat(flowId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AgentChatBody) =>
@@ -75,18 +122,14 @@ export function useAgentChat() {
         body: JSON.stringify(body),
       }),
     onSuccess: (data) => {
-      queryClient.setQueryData(conversationQueryKey, { conversation: data.conversation });
+      queryClient.setQueryData(conversationQueryKey(data.conversation.id), {
+        conversation: data.conversation,
+      });
+      if (flowId) {
+        queryClient.setQueryData(flowQueryKey(flowId), { flow: data.flow });
+        void queryClient.invalidateQueries({ queryKey: conversationsQueryKey(flowId) });
+        void queryClient.invalidateQueries({ queryKey: ['flows'] });
+      }
     },
-  });
-}
-
-export function useResetConversation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () =>
-      apiRequest(ApiRoutes.agent.resetConversation, ResetConversationResponse, {
-        method: 'DELETE',
-      }),
-    onSuccess: () => queryClient.setQueryData(conversationQueryKey, { conversation: null }),
   });
 }

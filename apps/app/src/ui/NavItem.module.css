@@ -1,20 +1,12 @@
-.item {
+.row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
   width: var(--size-full);
-  min-height: var(--size-control-md);
-  padding: var(--space-0) var(--space-5);
-  border: none;
   border-radius: var(--radius-md);
-  background: var(--color-transparent);
   color: var(--color-text-muted);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
 }
 
-.item:hover {
+.row:hover {
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
@@ -22,6 +14,23 @@
 .active {
   background: var(--color-surface-active);
   color: var(--color-text);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--size-control-md);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .label {
@@ -34,4 +43,11 @@
 .meta {
   color: var(--color-text-faint);
   font-size: var(--font-size-xs);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  flex: var(--flex-none);
+  padding-right: var(--space-2);
 }

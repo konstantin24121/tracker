@@ -1,0 +1,139 @@
+.editor {
+  position: fixed;
+  top: var(--space-0);
+  right: var(--space-0);
+  bottom: var(--space-0);
+  left: var(--sidebar-inset);
+  display: flex;
+  flex-direction: column;
+  min-width: var(--space-0);
+  background: var(--color-bg);
+}
+
+.workspace {
+  display: flex;
+  flex: var(--flex-1);
+  min-height: var(--space-0);
+  height: var(--size-full);
+  overflow: hidden;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: var(--size-full);
+  min-height: var(--space-0);
+  height: var(--size-full);
+  background: var(--color-bg);
+}
+
+.chatHead {
+  display: flex;
+  align-items: center;
+  height: var(--size-header);
+  padding: var(--space-0) var(--space-4);
+  border-bottom: var(--size-border) solid var(--color-border);
+  background: var(--color-bg);
+  --tab-strip-fade: var(--color-bg);
+}
+
+.chat :global([role='alert']) {
+  align-self: stretch;
+}
+
+.chatEmpty {
+  padding: var(--space-7);
+}
+
+.agentPick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--space-0);
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.agentPick:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.agentPick:disabled {
+  cursor: default;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  min-height: var(--space-0);
+  height: var(--size-full);
+  padding-top: var(--size-header);
+  background: var(--color-bg-elevated);
+}
+
+.viewHead {
+  position: relative;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  min-height: var(--size-header);
+  padding: var(--space-0) var(--space-7);
+  background: var(--color-bg-elevated);
+}
+
+.viewHead::after {
+  content: '';
+  position: absolute;
+  right: var(--space-0);
+  bottom: calc(-1 * var(--size-header-fade));
+  left: var(--space-0);
+  height: var(--size-header-fade);
+  background: linear-gradient(to bottom, var(--color-bg-elevated), var(--color-transparent));
+  pointer-events: none;
+}
+
+.viewBody {
+  display: flex;
+  flex-direction: column;
+  flex: var(--flex-1);
+  min-height: var(--space-0);
+  padding: var(--space-9) var(--space-7);
+  overflow: auto;
+}
+
+.viewBodyFill {
+  display: flex;
+  flex-direction: column;
+  flex: var(--flex-1);
+  min-height: var(--space-0);
+  padding: var(--space-7);
+}
+
+.instructions {
+  flex: var(--flex-1);
+  min-height: var(--space-0);
+  height: var(--size-full);
+  resize: none;
+  font-family: var(--font-mono);
+}
+
+.confirmBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-7);
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}

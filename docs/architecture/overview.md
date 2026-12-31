@@ -8,10 +8,10 @@
 | `apps/gateway`      | ✅ этап 0     | Единая точка входа `/api/*`: проверка access-токена, маршрутизация, проставление идентичности                                                                                                 | —                                   |
 | `apps/auth-service` | ✅ этап 0     | Google OAuth, пользователи, сессии, выпуск токенов, ручные матчи людей                                                                                                                        | `users`, `sessions`, `user_matches` |
 | `connectors`        | ✅ этап 1     | Подключения к источникам, OAuth и API-токен Jira, personal access token GitLab, user token и OAuth Slack, хранение кредов (шифрование), клиенты Jira, GitLab и Slack, публичные пути операций | `connections`, `credentials`        |
-| `flows`             | план (этап 2) | CRUD флоу/этапов/требований, задачи (`WorkItem`), история синхронизаций                                                                                                                       | `flows`, `work_items`, `sync_runs`  |
+| `flows`             | ✅ CRUD       | CRUD Flow пользователя: title и настройки слоёв данных и визуализации. Задачи и синхронизации — следующие шаги                                                                              | `flows`                             |
 | `scheduler`         | план (этап 2) | Периодический запуск синхронизаций, очередь заданий                                                                                                                                           | `jobs`                              |
 | `runner`            | план (этап 3) | Изолированное исполнение скриптов флоу                                                                                                                                                        | —                                   |
-| `agent`             | ✅ чат        | Подключения Claude, Cursor и OpenAI по токену, шифрование кредов, диалог и черновик флоу по готовым инструкциям. Генерация `FlowScript` — следующий шаг этапа 3                              | `agent_connections`, `agent_credentials`, `conversations` |
+| `agent`             | ✅ чат        | Подключения Claude, Cursor и OpenAI по токену, шифрование кредов, диалог внутри Flow с памятью и Think                                                                                    | `agent_connections`, `agent_credentials`, `conversations` |
 
 ## Схема
 
@@ -21,7 +21,7 @@ flowchart LR
   GW -->|/auth/*| AUTH[auth-service]
   GW -->|/connections/*| CONN[connectors]
   GW -->|/agent/*| AGENT[agent]
-  GW -.->|/flows/*| FLOWS[flows]
+  GW -->|/flows/*| FLOWS[flows]
   SCHED[scheduler] -.-> FLOWS
   FLOWS -.->|run script| RUNNER[runner]
   RUNNER -.->|fetch data via| CONN
@@ -32,10 +32,11 @@ flowchart LR
   AGENT --> CLAUDE[(Claude API)]
   AGENT --> CURSOR[(Cursor API)]
   AGENT --> OPENAI[(OpenAI API)]
+  AGENT -->|read Flow| FLOWS
   AUTH --> MONGO[(MongoDB)]
-  FLOWS -.-> MONGO
   CONN --> MONGO
   AGENT --> MONGO
+  FLOWS --> MONGO
 ```
 
 Сплошные линии — реализовано, пунктир — план.

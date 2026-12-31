@@ -1,0 +1,121 @@
+.strip {
+  display: flex;
+  align-items: center;
+  width: var(--size-full);
+  min-width: var(--space-0);
+  height: var(--size-full);
+}
+
+.viewport {
+  --tab-fade-start: var(--size-0);
+  --tab-fade-end: var(--size-0);
+  position: relative;
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+  height: var(--size-full);
+  overflow: hidden;
+}
+
+.fadeStart {
+  --tab-fade-start: var(--size-tab-fade);
+}
+
+.fadeEnd {
+  --tab-fade-end: var(--size-tab-fade);
+}
+
+.scroller {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--size-full);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--color-text) var(--tab-fade-start),
+    var(--color-text) calc(var(--size-full) - var(--tab-fade-end)),
+    transparent
+  );
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: var(--flex-none);
+  max-width: var(--size-tab-max);
+  height: var(--size-control-sm);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.tab:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.active {
+  background: var(--color-surface-active);
+  color: var(--color-text);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--space-0);
+  max-width: var(--size-full);
+  height: var(--size-full);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  background: var(--color-transparent);
+  color: inherit;
+  cursor: pointer;
+}
+
+.closable .label {
+  padding-right: var(--size-control-sm);
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  position: absolute;
+  top: var(--space-0);
+  right: var(--space-2);
+  bottom: var(--space-0);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-sm);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-transparent);
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tab:hover .close,
+.tab:focus-within .close {
+  opacity: 1;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex: var(--flex-none);
+  padding-left: var(--space-3);
+  background: var(--tab-strip-fade, var(--color-bg));
+}

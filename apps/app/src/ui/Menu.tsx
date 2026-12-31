@@ -6,10 +6,16 @@ export function Menu({
   trigger,
   children,
   placement = 'down',
+  inline = false,
+  align = 'start',
+  disabled = false,
 }: {
   trigger: ReactNode;
   children: ReactNode;
   placement?: 'up' | 'down';
+  inline?: boolean;
+  align?: 'start' | 'end';
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -31,13 +37,19 @@ export function Menu({
   }, [open]);
 
   return (
-    <div className={styles.wrap} ref={ref}>
-      <div className={styles.trigger} onClick={() => setOpen((value) => !value)}>
+    <div className={cx(styles.wrap, inline && styles.inline)} ref={ref}>
+      <div
+        className={styles.trigger}
+        onClick={() => {
+          if (disabled) return;
+          setOpen((value) => !value);
+        }}
+      >
         {trigger}
       </div>
-      {open ? (
+      {open && !disabled ? (
         <div
-          className={cx(styles.menu, styles[placement])}
+          className={cx(styles.menu, styles[placement], align === 'end' && styles.end)}
           role="menu"
           onClick={() => setOpen(false)}
         >

@@ -8,11 +8,12 @@
     "apps/auth-service",
     "apps/connectors",
     "apps/agent",
+    "apps/flows",
     "apps/gateway",
     "apps/app"
   ],
   "scripts": {
-    "dev": "concurrently -k -n mongo,auth,connectors,agent,gateway,app -c gray,magenta,yellow,blue,cyan,green \"npm:dev:mongo\" \"npm run dev -w @tacker/auth-service\" \"npm run dev -w @tacker/connectors\" \"npm run dev -w @tacker/agent\" \"npm run dev -w @tacker/gateway\" \"npm run dev -w @tacker/app\"",
+    "dev": "concurrently -k -n mongo,auth,connectors,agent,flows,gateway,app -c gray,magenta,yellow,blue,white,cyan,green \"npm:dev:mongo\" \"npm run dev -w @tacker/auth-service\" \"npm run dev -w @tacker/connectors\" \"npm run dev -w @tacker/agent\" \"npm run dev -w @tacker/flows\" \"npm run dev -w @tacker/gateway\" \"npm run dev -w @tacker/app\"",
     "dev:mongo": "tsx scripts/dev-mongo.ts",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

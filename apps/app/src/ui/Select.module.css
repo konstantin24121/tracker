@@ -30,3 +30,16 @@
 .invalid {
   border-color: var(--color-danger);
 }
+
+.compact {
+  width: auto;
+}
+
+.compact .compactSelect {
+  width: auto;
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-8) var(--space-0) var(--space-4);
+  border-color: var(--color-transparent);
+  background: var(--color-transparent);
+  font-size: var(--font-size-sm);
+}

@@ -1,10 +1,11 @@
-import type { AgentKind, ConversationMessage } from '@tacker/shared';
+import type { AgentKind, Flow } from '@tacker/shared';
 import type { AgentConfig } from '../config.js';
-import { FlowAgentInstructions } from '../instructions.js';
+import { buildFlowAgentInstructions } from '../instructions.js';
 import type { AgentConnectionDoc } from '../connections/repository.js';
 import { chatClaude, verifyClaudeToken } from './claude.js';
 import { buildCursorPrompt, chatCursor, verifyCursorToken } from './cursor.js';
 import { chatOpenAi, verifyOpenAiToken } from './openai.js';
+import type { ChatCompletion, ChatTurn } from './types.js';
 
 export async function verifyAgentToken(
   kind: AgentKind,
@@ -26,30 +27,33 @@ export async function completeChat(input: {
   config: AgentConfig;
   connection: AgentConnectionDoc;
   apiToken: string;
-  history: ConversationMessage[];
+  flow: Flow;
+  history: ChatTurn[];
   latestUserMessage: string;
   cursorAgentId: string | null;
-}): Promise<{ text: string; cursorAgentId: string | null }> {
+  system?: string;
+}): Promise<ChatCompletion> {
+  const system = input.system ?? buildFlowAgentInstructions(input.flow);
   const model = input.connection.model ?? defaultModel(input.connection.kind, input.config);
   if (input.connection.kind === 'claude') {
-    const text = await chatClaude({
+    const result = await chatClaude({
       baseUrl: input.connection.baseUrl,
       apiToken: input.apiToken,
       model: model ?? input.config.AGENT_CLAUDE_MODEL,
-      system: FlowAgentInstructions,
+      system,
       messages: input.history,
     });
-    return { text, cursorAgentId: null };
+    return { ...result, cursorAgentId: null };
   }
   if (input.connection.kind === 'openai') {
-    const text = await chatOpenAi({
+    const result = await chatOpenAi({
       baseUrl: input.connection.baseUrl,
       apiToken: input.apiToken,
       model: model ?? input.config.AGENT_OPENAI_MODEL,
-      system: FlowAgentInstructions,
+      system,
       messages: input.history,
     });
-    return { text, cursorAgentId: null };
+    return { ...result, cursorAgentId: null };
   }
 
   const isFollowUp = Boolean(input.cursorAgentId);
@@ -60,7 +64,7 @@ export async function completeChat(input: {
     cursorAgentId: input.cursorAgentId,
     timeoutMs: input.config.AGENT_CURSOR_TIMEOUT_MS,
     prompt: buildCursorPrompt({
-      system: FlowAgentInstructions,
+      system,
       history: prior,
       latestUserMessage: input.latestUserMessage,
       isFollowUp,

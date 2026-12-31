@@ -93,7 +93,15 @@ export async function chatCursor(input: {
   cursorAgentId: string | null;
   timeoutMs: number;
   busyRetries?: number;
-}): Promise<{ text: string; cursorAgentId: string }> {
+}): Promise<{
+  text: string;
+  thinking: string | null;
+  thinkingSignature: string | null;
+  thinkingDurationMs: number;
+  cursorAgentId: string;
+  usage: null;
+}> {
+  const started = Date.now();
   if (!input.cursorAgentId) {
     const response = await providerFetch(joinUrl(input.baseUrl, '/v1/agents'), {
       method: 'POST',
@@ -118,7 +126,14 @@ export async function chatCursor(input: {
       runId: parsed.data.run.id,
       timeoutMs: input.timeoutMs,
     });
-    return { text, cursorAgentId: parsed.data.agent.id };
+    return {
+      text,
+      thinking: null,
+      thinkingSignature: null,
+      thinkingDurationMs: Date.now() - started,
+      cursorAgentId: parsed.data.agent.id,
+      usage: null,
+    };
   }
 
   const response = await providerFetch(
@@ -159,7 +174,14 @@ export async function chatCursor(input: {
     runId,
     timeoutMs: input.timeoutMs,
   });
-  return { text, cursorAgentId: input.cursorAgentId };
+  return {
+    text,
+    thinking: null,
+    thinkingSignature: null,
+    thinkingDurationMs: Date.now() - started,
+    cursorAgentId: input.cursorAgentId,
+    usage: null,
+  };
 }
 
 export function buildCursorPrompt(input: {

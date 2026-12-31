@@ -12,6 +12,7 @@ function upstreams(config: GatewayConfig) {
     { prefix: '/api/auth', upstream: config.AUTH_SERVICE_URL, rewritePrefix: '/auth' },
     { prefix: '/api/connections', upstream: config.CONNECTORS_URL, rewritePrefix: '/connections' },
     { prefix: '/api/agent', upstream: config.AGENT_URL, rewritePrefix: '/agent' },
+    { prefix: '/api/flows', upstream: config.FLOWS_URL, rewritePrefix: '/flows' },
   ];
 }
 

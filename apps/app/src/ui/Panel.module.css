@@ -3,6 +3,7 @@
   flex-direction: column;
   width: var(--size-panel);
   height: var(--size-full);
+  padding-top: var(--size-header);
   background: var(--color-bg-elevated);
   border-left: var(--size-border) solid var(--color-border);
   flex: var(--flex-none);

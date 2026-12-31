@@ -8,19 +8,24 @@ export function NavItem({
   children,
   active,
   meta,
+  action,
   onClick,
 }: {
   icon?: IconName;
   children: ReactNode;
   active?: boolean;
   meta?: ReactNode;
+  action?: ReactNode;
   onClick?: () => void;
 }) {
   return (
-    <button type="button" className={cx(styles.item, active && styles.active)} onClick={onClick}>
-      {icon ? <Icon name={icon} size="sm" /> : null}
-      <span className={styles.label}>{children}</span>
-      {meta ? <span className={styles.meta}>{meta}</span> : null}
-    </button>
+    <div className={cx(styles.row, active && styles.active)}>
+      <button type="button" className={styles.item} onClick={onClick}>
+        {icon ? <Icon name={icon} size="sm" /> : null}
+        <span className={styles.label}>{children}</span>
+        {meta ? <span className={styles.meta}>{meta}</span> : null}
+      </button>
+      {action ? <div className={styles.action}>{action}</div> : null}
+    </div>
   );
 }

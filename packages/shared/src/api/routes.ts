@@ -49,9 +49,16 @@ export const ApiRoutes = {
     catalog: '/api/agent/connections',
     token: (kind: string) => `/api/agent/connections/${kind}/token`,
     byId: (id: string) => `/api/agent/connections/${id}`,
-    currentConversation: '/api/agent/conversations/current',
-    resetConversation: '/api/agent/conversations/current',
+    conversations: (flowId: string) =>
+      `/api/agent/conversations?flowId=${encodeURIComponent(flowId)}`,
+    createConversation: '/api/agent/conversations',
+    conversation: (id: string) => `/api/agent/conversations/${id}`,
     chat: '/api/agent/chat',
+  },
+  flows: {
+    list: '/api/flows',
+    create: '/api/flows',
+    byId: (id: string) => `/api/flows/${id}`,
   },
 } as const;
 

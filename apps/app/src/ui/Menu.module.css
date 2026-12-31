@@ -4,6 +4,22 @@
   width: var(--size-full);
 }
 
+.inline {
+  width: auto;
+}
+
+.inline .menu {
+  width: auto;
+  min-width: var(--size-menu-min);
+  left: var(--space-0);
+  right: auto;
+}
+
+.inline .menu.end {
+  left: auto;
+  right: var(--space-0);
+}
+
 .trigger {
   display: flex;
   width: var(--size-full);

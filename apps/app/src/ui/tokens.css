@@ -98,8 +98,18 @@
   --size-control-xl: 44px;
   --size-sidebar: 260px;
   --size-panel: 280px;
+  --size-flow-chat: 420px;
+  --size-flow-chat-min: 420px;
+  --size-flow-view-min: 768px;
+  --size-split-handle: 8px;
+  --size-split-line: 1px;
   --size-header: 48px;
+  --size-header-fade: 24px;
+  --size-0: 0px;
+  --size-tab-fade: 32px;
+  --size-tab-max: 160px;
   --size-composer-min: 52px;
+  --size-composer-max: 250px;
   --size-content-max: 720px;
   --size-content-wide: 880px;
   --size-content-table: 1120px;

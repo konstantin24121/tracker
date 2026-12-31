@@ -1,16 +1,25 @@
 import { z } from 'zod';
-import type { ConversationMessage } from '@tacker/shared';
 import { ProviderError } from './errors.js';
 import { joinUrl, providerFetch, readJson } from './http.js';
+import type { ChatCompletion, ChatTurn } from './types.js';
+import { readProviderUsage } from './usage.js';
 
 const ChatResponse = z.object({
   choices: z.array(
     z.object({
       message: z.object({
         content: z.string().nullable().optional(),
+        reasoning: z.string().nullable().optional(),
+        reasoning_content: z.string().nullable().optional(),
       }),
     }),
   ),
+  usage: z
+    .object({
+      prompt_tokens: z.number().optional(),
+      completion_tokens: z.number().optional(),
+    })
+    .optional(),
 });
 
 function headers(apiToken: string): Record<string, string> {
@@ -57,12 +66,13 @@ export async function chatOpenAi(input: {
   apiToken: string;
   model: string;
   system: string;
-  messages: ConversationMessage[];
-}): Promise<string> {
+  messages: ChatTurn[];
+}): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
+  const started = Date.now();
   const response = await providerFetch(joinUrl(input.baseUrl, '/chat/completions'), {
     method: 'POST',
     headers: headers(input.apiToken),
-    timeoutMs: 90_000,
+    timeoutMs: 120_000,
     body: JSON.stringify({
       model: input.model,
       messages: [
@@ -80,8 +90,17 @@ export async function chatOpenAi(input: {
   if (!response.ok) {
     throw new ProviderError(response.status, 'OpenAI не смог ответить');
   }
-  const parsed = ChatResponse.safeParse(await readJson(response));
-  const text = parsed.success ? (parsed.data.choices[0]?.message.content ?? '').trim() : '';
+  const payload = await readJson(response);
+  const parsed = ChatResponse.safeParse(payload);
+  const message = parsed.success ? parsed.data.choices[0]?.message : undefined;
+  const text = (message?.content ?? '').trim();
   if (!text) throw new ProviderError(502, 'OpenAI вернул пустой ответ');
-  return text;
+  const thinking = (message?.reasoning ?? message?.reasoning_content ?? '').trim();
+  return {
+    text,
+    thinking: thinking || null,
+    thinkingSignature: null,
+    thinkingDurationMs: Date.now() - started,
+    usage: readProviderUsage(response.headers, payload),
+  };
 }
