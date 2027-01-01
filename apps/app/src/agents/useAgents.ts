@@ -1,7 +1,10 @@
+import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AgentChatCancelResponse,
   AgentChatResponse,
   AgentConnectionResponse,
+  AgentModelsResponse,
   AgentsCatalogResponse,
   ApiRoutes,
   ConversationResponse,
@@ -13,7 +16,7 @@ import {
   type ConnectAgentTokenBody,
   type CreateConversationBody,
 } from '@tacker/shared';
-import { apiRequest } from '../api/client';
+import { ApiError, apiRequest } from '../api/client';
 import { flowQueryKey } from '../flows/useFlows';
 
 export const agentsQueryKey = ['agents'] as const;
@@ -26,6 +29,17 @@ export function useAgentsCatalog() {
   return useQuery({
     queryKey: agentsQueryKey,
     queryFn: () => apiRequest(ApiRoutes.agent.catalog, AgentsCatalogResponse),
+  });
+}
+
+export const agentModelsQueryKey = (connectionId: string) =>
+  ['agent', 'models', connectionId] as const;
+
+export function useAgentModels(connectionId: string | undefined) {
+  return useQuery({
+    queryKey: agentModelsQueryKey(connectionId ?? ''),
+    enabled: Boolean(connectionId),
+    queryFn: () => apiRequest(ApiRoutes.agent.models(connectionId!), AgentModelsResponse),
   });
 }
 
@@ -92,6 +106,15 @@ export function useCreateConversation(flowId: string | undefined) {
     onSuccess: (data) => {
       if (!flowId) return;
       queryClient.setQueryData(conversationQueryKey(data.conversation.id), data);
+      const { messages: _messages, ...item } = data.conversation;
+      queryClient.setQueryData(
+        conversationsQueryKey(flowId),
+        (current: ConversationsListResponse | undefined) => {
+          if (!current) return { items: [item] };
+          if (current.items.some((entry) => entry.id === item.id)) return current;
+          return { items: [...current.items, item] };
+        },
+      );
       void queryClient.invalidateQueries({ queryKey: conversationsQueryKey(flowId) });
     },
   });
@@ -107,20 +130,58 @@ export function useDeleteConversation(flowId: string | undefined) {
     onSuccess: (_data, conversationId) => {
       queryClient.removeQueries({ queryKey: conversationQueryKey(conversationId) });
       if (!flowId) return;
+      queryClient.setQueryData(
+        conversationsQueryKey(flowId),
+        (current: ConversationsListResponse | undefined) => {
+          if (!current) return current;
+          return { items: current.items.filter((item) => item.id !== conversationId) };
+        },
+      );
       void queryClient.invalidateQueries({ queryKey: conversationsQueryKey(flowId) });
     },
   });
 }
 
+export function isChatAbortError(error: unknown): boolean {
+  return (
+    (error instanceof Error && error.name === 'AbortError') ||
+    (error instanceof ApiError && error.code === 'ABORTED')
+  );
+}
+
+function cancelChatRequest(requestId: string | null): void {
+  if (!requestId) return;
+  void apiRequest(ApiRoutes.agent.cancelChat, AgentChatCancelResponse, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ requestId }),
+  }).catch(() => undefined);
+}
+
 export function useAgentChat(flowId: string | undefined) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: AgentChatBody) =>
-      apiRequest(ApiRoutes.agent.chat, AgentChatResponse, {
+  const abortRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef<string | null>(null);
+  const stopInflight = () => {
+    abortRef.current?.abort();
+    const requestId = requestIdRef.current;
+    requestIdRef.current = null;
+    cancelChatRequest(requestId);
+  };
+  const mutation = useMutation({
+    mutationFn: (body: AgentChatBody) => {
+      stopInflight();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const requestId = body.requestId ?? crypto.randomUUID();
+      requestIdRef.current = requestId;
+      return apiRequest(ApiRoutes.agent.chat, AgentChatResponse, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+        body: JSON.stringify({ ...body, requestId }),
+        signal: controller.signal,
+      });
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(conversationQueryKey(data.conversation.id), {
         conversation: data.conversation,
@@ -132,4 +193,10 @@ export function useAgentChat(flowId: string | undefined) {
       }
     },
   });
+  return {
+    ...mutation,
+    abort: () => {
+      stopInflight();
+    },
+  };
 }

@@ -107,7 +107,7 @@ export function FlowsNav() {
                 inline
                 align="end"
                 trigger={
-                  <IconButton label={t('flow.more')} size="sm">
+                  <IconButton label={t('flow.more')} size="xs">
                     <Icon name="more" size="sm" />
                   </IconButton>
                 }

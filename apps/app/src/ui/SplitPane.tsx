@@ -26,6 +26,8 @@ export function SplitPane({
   defaultEndToken,
   storageKey,
   handleLabel,
+  compact = 'stack',
+  overlayOpen = true,
   onEndSizeChange,
   onStackedChange,
 }: {
@@ -36,6 +38,8 @@ export function SplitPane({
   defaultEndToken: string;
   storageKey?: string;
   handleLabel: string;
+  compact?: 'stack' | 'overlay';
+  overlayOpen?: boolean;
   onEndSizeChange?: (size: number) => void;
   onStackedChange?: (stacked: boolean) => void;
 }) {
@@ -76,10 +80,7 @@ export function SplitPane({
       onStackedChange?.(nextStacked);
       setEndSize((current) => {
         const maxEnd = Math.max(endMin, width - startMin - handle);
-        const size = clamp(current || readTokenPx(defaultEndToken), endMin, maxEnd);
-        if (storageKey) sessionStorage.setItem(storageKey, String(size));
-        onEndSizeChange?.(size);
-        return size;
+        return clamp(current || readTokenPx(defaultEndToken), endMin, maxEnd);
       });
     };
     sync();
@@ -120,10 +121,23 @@ export function SplitPane({
     }
   };
 
+  useEffect(() => {
+    onEndSizeChange?.(endSize);
+    if (storageKey && endSize > 0) sessionStorage.setItem(storageKey, String(endSize));
+  }, [endSize, onEndSizeChange, storageKey]);
+
+  const overlay = stacked && compact === 'overlay';
+
   return (
     <div
       ref={rootRef}
-      className={cx(styles.pane, stacked && styles.stacked, dragging && styles.dragging)}
+      className={cx(
+        styles.pane,
+        stacked && compact === 'stack' && styles.stacked,
+        overlay && styles.overlay,
+        overlay && overlayOpen && styles.overlayOpen,
+        dragging && styles.dragging,
+      )}
       style={
         {
           '--split-end': `${endSize}px`,

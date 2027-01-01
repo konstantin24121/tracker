@@ -15,6 +15,7 @@ interface ConversationMessageDoc {
   thinking: string | null;
   thinkingSignature: string | null;
   thinkingDurationMs: number | null;
+  canceled?: boolean;
   createdAt: Date;
 }
 
@@ -24,6 +25,7 @@ export interface ConversationDoc {
   flowId: string;
   connectionId: string;
   kind: AgentKind;
+  model?: string | null;
   cursorAgentId: string | null;
   usage: ConversationUsage | null;
   messages: ConversationMessageDoc[];
@@ -67,6 +69,7 @@ export class ConversationsRepository {
       flowId: input.flowId,
       connectionId: input.connectionId,
       kind: input.kind,
+      model: null,
       cursorAgentId: null,
       usage: null,
       messages: [],
@@ -82,6 +85,7 @@ export class ConversationsRepository {
     messages: ConversationMessageDoc[],
     cursorAgentId?: string | null,
     usage?: ConversationUsage | null,
+    model?: string | null,
   ): Promise<ConversationDoc | null> {
     const update: Record<string, unknown> = {
       $push: { messages: { $each: messages } },
@@ -92,6 +96,9 @@ export class ConversationsRepository {
     }
     if (usage !== undefined) {
       (update.$set as Record<string, unknown>).usage = usage;
+    }
+    if (model !== undefined) {
+      (update.$set as Record<string, unknown>).model = model;
     }
     return this.collection.findOneAndUpdate({ _id: id }, update, { returnDocument: 'after' });
   }
@@ -104,7 +111,7 @@ export class ConversationsRepository {
   ): Promise<ConversationDoc | null> {
     return this.collection.findOneAndUpdate(
       { _id: id, ownerId },
-      { $set: { connectionId, kind, cursorAgentId: null, updatedAt: new Date() } },
+      { $set: { connectionId, kind, model: null, cursorAgentId: null, updatedAt: new Date() } },
       { returnDocument: 'after' },
     );
   }
@@ -115,9 +122,20 @@ export class ConversationsRepository {
   }
 }
 
+const TITLE_MAX = 40;
+
 export function conversationTitle(doc: ConversationDoc): string {
-  const first = doc.messages.find((message) => message.role === 'user');
-  return first?.content.trim().slice(0, 48) ?? '';
+  const answered = doc.messages.some(
+    (message) => message.role === 'assistant' && message.content.trim().length > 0,
+  );
+  if (!answered) return '';
+  const first = doc.messages.find(
+    (message) => message.role === 'user' && message.content.trim().length > 0,
+  );
+  if (!first) return '';
+  const compact = first.content.trim().replace(/\s+/g, ' ');
+  if (compact.length <= TITLE_MAX) return compact;
+  return `${compact.slice(0, TITLE_MAX).trimEnd()}…`;
 }
 
 export function toConversationListItem(doc: ConversationDoc): ConversationListItem {
@@ -127,6 +145,7 @@ export function toConversationListItem(doc: ConversationDoc): ConversationListIt
     flowId: doc.flowId,
     connectionId: doc.connectionId,
     kind: doc.kind,
+    model: doc.model ?? null,
     title: conversationTitle(doc),
     messageCount: doc.messages.length,
     usage: doc.usage ?? null,
@@ -144,6 +163,7 @@ export function toConversationDto(doc: ConversationDoc): Conversation {
       content: message.content,
       thinking: message.thinking ?? null,
       thinkingDurationMs: message.thinkingDurationMs ?? null,
+      canceled: message.canceled ?? false,
       createdAt: message.createdAt.toISOString(),
     })),
   };
@@ -156,6 +176,7 @@ export function newMessage(
     thinking?: string | null;
     thinkingSignature?: string | null;
     thinkingDurationMs?: number | null;
+    canceled?: boolean;
   },
 ): ConversationMessageDoc {
   return {
@@ -165,6 +186,7 @@ export function newMessage(
     thinking: extra?.thinking ?? null,
     thinkingSignature: extra?.thinkingSignature ?? null,
     thinkingDurationMs: extra?.thinkingDurationMs ?? null,
+    canceled: extra?.canceled ?? false,
     createdAt: new Date(),
   };
 }

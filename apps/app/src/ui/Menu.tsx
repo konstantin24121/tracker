@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from './cx';
+import { Icon } from './Icon';
 import styles from './Menu.module.css';
 
 export function Menu({
@@ -9,6 +10,7 @@ export function Menu({
   inline = false,
   align = 'start',
   disabled = false,
+  scroll = false,
 }: {
   trigger: ReactNode;
   children: ReactNode;
@@ -16,6 +18,7 @@ export function Menu({
   inline?: boolean;
   align?: 'start' | 'end';
   disabled?: boolean;
+  scroll?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -49,7 +52,12 @@ export function Menu({
       </div>
       {open && !disabled ? (
         <div
-          className={cx(styles.menu, styles[placement], align === 'end' && styles.end)}
+          className={cx(
+            styles.menu,
+            styles[placement],
+            align === 'end' && styles.end,
+            scroll && styles.scroll,
+          )}
           role="menu"
           onClick={() => setOpen(false)}
         >
@@ -65,21 +73,25 @@ export function MenuItem({
   onClick,
   tone = 'default',
   icon,
+  selected = false,
 }: {
   children: ReactNode;
   onClick?: () => void;
   tone?: 'default' | 'danger';
   icon?: ReactNode;
+  selected?: boolean;
 }) {
   return (
     <button
       type="button"
       role="menuitem"
-      className={cx(styles.item, tone === 'danger' && styles.danger)}
+      aria-checked={selected}
+      className={cx(styles.item, tone === 'danger' && styles.danger, selected && styles.selected)}
       onClick={onClick}
     >
       {icon}
-      {children}
+      <span className={styles.itemLabel}>{children}</span>
+      {selected ? <Icon name="check" size="sm" /> : null}
     </button>
   );
 }

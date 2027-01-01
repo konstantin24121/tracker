@@ -46,6 +46,7 @@
 }
 
 .tab {
+  --tab-fade: var(--tab-strip-fade, var(--color-bg));
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -57,11 +58,13 @@
 }
 
 .tab:hover {
+  --tab-fade: var(--color-surface-hover);
   background: var(--color-surface-hover);
   color: var(--color-text);
 }
 
 .active {
+  --tab-fade: var(--color-surface-active);
   background: var(--color-surface-active);
   color: var(--color-text);
 }
@@ -80,28 +83,33 @@
   cursor: pointer;
 }
 
-.closable .label {
-  padding-right: var(--size-control-sm);
-}
-
 .text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.tab:hover.closable .text,
+.tab:focus-within.closable .text {
+  mask-image: linear-gradient(
+    to right,
+    var(--color-text) calc(var(--size-full) - var(--size-tab-fade)),
+    var(--color-transparent)
+  );
+}
+
 .close {
   position: absolute;
   top: var(--space-0);
-  right: var(--space-2);
+  right: var(--space-3);
   bottom: var(--space-0);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-control-sm);
+  width: var(--size-tab-close);
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--color-transparent);
+  background: linear-gradient(to right, var(--color-transparent), var(--tab-fade) var(--space-5));
   color: inherit;
   opacity: 0;
   cursor: pointer;

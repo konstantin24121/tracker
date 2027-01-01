@@ -12,7 +12,7 @@ export function IconButton({
 }: {
   label: string;
   variant?: 'ghost' | 'primary';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   children: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

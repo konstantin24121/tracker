@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ProviderError } from './errors.js';
+import { ProviderError, throwIfAborted } from './errors.js';
 import { joinUrl, providerFetch, readJson } from './http.js';
 import type { ChatCompletion, ChatTurn } from './types.js';
 import { readProviderUsage } from './usage.js';
@@ -27,6 +27,46 @@ function headers(apiToken: string): Record<string, string> {
     'content-type': 'application/json',
     authorization: `Bearer ${apiToken}`,
   };
+}
+
+const OpenAiModelsResponse = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+    }),
+  ),
+});
+
+function isOpenAiChatModel(id: string): boolean {
+  const value = id.toLowerCase();
+  if (
+    /(embedding|whisper|tts|dall-e|moderation|transcribe|realtime|audio|image|search|davinci|babbage|curie|ada)/.test(
+      value,
+    )
+  ) {
+    return false;
+  }
+  return /^(gpt-|o[1-9]|chatgpt-|ft:gpt)/.test(value) || value.includes('gpt');
+}
+
+export async function listOpenAiModels(
+  baseUrl: string,
+  apiToken: string,
+): Promise<Array<{ id: string; label: string }>> {
+  const response = await providerFetch(joinUrl(baseUrl, '/models'), {
+    headers: headers(apiToken),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'OpenAI отклонил API-токен');
+  }
+  if (!response.ok) {
+    throw new ProviderError(response.status, 'OpenAI временно недоступен');
+  }
+  const parsed = OpenAiModelsResponse.safeParse(await readJson(response));
+  if (!parsed.success) throw new ProviderError(502, 'OpenAI вернул неожиданный список моделей');
+  const chat = parsed.data.data.filter((item) => isOpenAiChatModel(item.id));
+  const items = chat.length > 0 ? chat : parsed.data.data;
+  return items.map((item) => ({ id: item.id, label: item.id }));
 }
 
 export async function verifyOpenAiToken(baseUrl: string, apiToken: string): Promise<string | null> {
@@ -67,12 +107,15 @@ export async function chatOpenAi(input: {
   model: string;
   system: string;
   messages: ChatTurn[];
+  signal?: AbortSignal;
 }): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
   const started = Date.now();
+  throwIfAborted(input.signal);
   const response = await providerFetch(joinUrl(input.baseUrl, '/chat/completions'), {
     method: 'POST',
     headers: headers(input.apiToken),
     timeoutMs: 120_000,
+    signal: input.signal,
     body: JSON.stringify({
       model: input.model,
       messages: [

@@ -22,6 +22,11 @@
   cursor: default;
 }
 
+.xs {
+  width: var(--size-control-xs);
+  height: var(--size-control-xs);
+}
+
 .sm {
   width: var(--size-control-sm);
   height: var(--size-control-sm);

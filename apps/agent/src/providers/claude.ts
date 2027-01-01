@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ProviderError } from './errors.js';
+import { ProviderError, throwIfAborted } from './errors.js';
 import { joinUrl, providerFetch, readJson } from './http.js';
 import type { ChatCompletion, ChatTurn } from './types.js';
 import { readProviderUsage } from './usage.js';
@@ -36,6 +36,16 @@ function headers(apiToken: string): Record<string, string> {
   };
 }
 
+const ClaudeModelsResponse = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      display_name: z.string().optional(),
+      type: z.string().optional(),
+    }),
+  ),
+});
+
 export async function verifyClaudeToken(baseUrl: string, apiToken: string): Promise<string | null> {
   const response = await providerFetch(joinUrl(baseUrl, '/v1/models'), {
     headers: headers(apiToken),
@@ -48,6 +58,26 @@ export async function verifyClaudeToken(baseUrl: string, apiToken: string): Prom
   }
   await readJson(response);
   return null;
+}
+
+export async function listClaudeModels(
+  baseUrl: string,
+  apiToken: string,
+): Promise<Array<{ id: string; label: string }>> {
+  const response = await providerFetch(joinUrl(baseUrl, '/v1/models'), {
+    headers: headers(apiToken),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'Claude отклонил API-токен');
+  }
+  if (!response.ok) {
+    throw new ProviderError(response.status, 'Claude временно недоступен');
+  }
+  const parsed = ClaudeModelsResponse.safeParse(await readJson(response));
+  if (!parsed.success) throw new ProviderError(502, 'Claude вернул неожиданный список моделей');
+  return parsed.data.data
+    .filter((item) => !item.type || item.type === 'model')
+    .map((item) => ({ id: item.id, label: item.display_name?.trim() || item.id }));
 }
 
 function toClaudeContent(turn: ChatTurn): string | Array<Record<string, string>> {
@@ -71,12 +101,15 @@ export async function chatClaude(input: {
   model: string;
   system: string;
   messages: ChatTurn[];
+  signal?: AbortSignal;
 }): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
   const started = Date.now();
+  throwIfAborted(input.signal);
   const response = await providerFetch(joinUrl(input.baseUrl, '/v1/messages'), {
     method: 'POST',
     headers: headers(input.apiToken),
     timeoutMs: 120_000,
+    signal: input.signal,
     body: JSON.stringify({
       model: input.model,
       max_tokens: 16_000,
@@ -134,13 +167,16 @@ async function chatClaudeWithoutThinking(
     model: string;
     system: string;
     messages: ChatTurn[];
+    signal?: AbortSignal;
   },
   started: number,
 ): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
+  throwIfAborted(input.signal);
   const response = await providerFetch(joinUrl(input.baseUrl, '/v1/messages'), {
     method: 'POST',
     headers: headers(input.apiToken),
     timeoutMs: 120_000,
+    signal: input.signal,
     body: JSON.stringify({
       model: input.model,
       max_tokens: 4096,

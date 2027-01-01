@@ -9,8 +9,8 @@
 }
 
 .sm {
-  width: var(--size-source-badge);
-  height: var(--size-source-badge);
+  width: var(--size-icon-menu);
+  height: var(--size-icon-menu);
   border-radius: var(--radius-full);
   background: var(--color-transparent);
 }
@@ -33,8 +33,8 @@
 }
 
 .sm .logo {
-  width: var(--size-source-badge-mark);
-  height: var(--size-source-badge-mark);
+  width: var(--size-icon-menu);
+  height: var(--size-icon-menu);
 }
 
 .md .logo {

@@ -49,11 +49,13 @@ export const ApiRoutes = {
     catalog: '/api/agent/connections',
     token: (kind: string) => `/api/agent/connections/${kind}/token`,
     byId: (id: string) => `/api/agent/connections/${id}`,
+    models: (id: string) => `/api/agent/connections/${id}/models`,
     conversations: (flowId: string) =>
       `/api/agent/conversations?flowId=${encodeURIComponent(flowId)}`,
     createConversation: '/api/agent/conversations',
     conversation: (id: string) => `/api/agent/conversations/${id}`,
     chat: '/api/agent/chat',
+    cancelChat: '/api/agent/chat/cancel',
   },
   flows: {
     list: '/api/flows',

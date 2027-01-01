@@ -45,8 +45,12 @@
   display: flex;
   align-items: center;
   flex: var(--flex-none);
-  padding-right: var(--space-1);
+  padding-right: var(--space-2);
   opacity: 0;
+}
+
+.more :focus-visible {
+  outline-offset: var(--space-0);
 }
 
 .row:hover .more,

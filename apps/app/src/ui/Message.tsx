@@ -25,28 +25,35 @@ export function Message({
   thinking,
   thinkingLabel,
   pending,
+  canceled,
+  canceledLabel,
   children,
 }: {
   role: 'user' | 'assistant';
   thinking?: string | null;
   thinkingLabel?: string;
   pending?: boolean;
+  canceled?: boolean;
+  canceledLabel?: string;
   children?: ReactNode;
 }) {
   const text = typeof children === 'string' ? children : null;
 
   return (
-    <div className={cx(styles.row, styles[role])}>
-      <div className={styles.bubble}>
-        {role === 'assistant' && (pending || thinking || thinkingLabel) ? (
-          <ChatThink
-            label={thinkingLabel ?? ''}
-            pending={pending}
-            children={pending ? null : thinking}
-          />
-        ) : null}
-        {text ? role === 'assistant' ? <ChatMarkdown text={text} /> : text : children}
+    <>
+      <div className={cx(styles.row, styles[role])}>
+        <div className={styles.bubble}>
+          {role === 'assistant' && (pending || thinking || thinkingLabel) ? (
+            <ChatThink
+              label={thinkingLabel ?? ''}
+              pending={pending}
+              children={pending ? null : thinking}
+            />
+          ) : null}
+          {text ? role === 'assistant' ? <ChatMarkdown text={text} /> : text : children}
+        </div>
       </div>
-    </div>
+      {canceled && canceledLabel ? <div className={styles.canceled}>{canceledLabel}</div> : null}
+    </>
   );
 }

@@ -37,6 +37,11 @@
   white-space: normal;
 }
 
+.canceled {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .thread {
   display: flex;
   flex-direction: column;

@@ -49,7 +49,9 @@ export type IconName =
   | 'copy'
   | 'minus'
   | 'inbox'
-  | 'layout';
+  | 'layout'
+  | 'mic'
+  | 'stop';
 
 export type IconSize = 'sm' | 'md' | 'lg';
 
@@ -343,6 +345,14 @@ const paths: Record<Exclude<IconName, 'google'>, ReactNode> = {
       <path d="M6.6 6.4v6.4" {...stroke} />
     </>
   ),
+  mic: (
+    <>
+      <rect x="6" y="2.6" width="4" height="6.4" rx="2" {...stroke} />
+      <path d="M4.2 7.6a3.8 3.8 0 0 0 7.6 0" {...stroke} />
+      <path d="M8 11.4v2" {...stroke} />
+    </>
+  ),
+  stop: <rect x="4.6" y="4.6" width="6.8" height="6.8" rx="1.2" fill="currentColor" />,
 };
 
 export function Icon({

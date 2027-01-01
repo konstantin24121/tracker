@@ -84,6 +84,7 @@
   --size-icon-sm: 14px;
   --size-icon-md: 16px;
   --size-icon-lg: 20px;
+  --size-icon-menu: 1rem;
   --size-source-mark: 32px;
   --size-source-mark-lg: 40px;
   --size-source-badge: 16px;
@@ -92,6 +93,7 @@
   --size-avatar-md: 32px;
   --size-avatar-lg: 48px;
   --size-avatar-xl: 80px;
+  --size-control-xs: 22px;
   --size-control-sm: 28px;
   --size-control-md: 32px;
   --size-control-lg: 40px;
@@ -107,8 +109,9 @@
   --size-header-fade: 24px;
   --size-0: 0px;
   --size-tab-fade: 32px;
-  --size-tab-max: 160px;
-  --size-composer-min: 52px;
+  --size-tab-close: 20px;
+  --size-tab-max: 150px;
+  --size-composer-min: 44px;
   --size-composer-max: 250px;
   --size-content-max: 720px;
   --size-content-wide: 880px;

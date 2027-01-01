@@ -30,9 +30,9 @@
   position: absolute;
   z-index: var(--z-dropdown);
   min-width: var(--size-menu-min);
-  padding: var(--space-4);
+  padding: var(--space-2);
   border: var(--size-border) solid var(--color-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--color-bg-elevated);
   box-shadow: var(--shadow-md);
 }
@@ -50,7 +50,7 @@
 }
 
 .label {
-  padding: var(--space-4) var(--space-5) var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   overflow: hidden;
@@ -60,24 +60,38 @@
 
 .separator {
   height: var(--size-border);
-  margin: var(--space-3) var(--space-4);
+  margin: var(--space-2) var(--space-3);
   background: var(--color-border);
+}
+
+.scroll {
+  max-height: var(--size-popover-max-height);
+  overflow-y: auto;
 }
 
 .item {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   width: var(--size-full);
-  min-height: var(--size-control-lg);
-  padding: var(--space-0) var(--space-5);
+  min-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-4);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-transparent);
   color: var(--color-text);
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
   text-align: left;
   cursor: pointer;
+}
+
+.itemLabel {
+  flex: var(--flex-1);
+  min-width: var(--space-0);
+}
+
+.selected {
+  background: var(--color-surface-hover);
 }
 
 .item:hover {

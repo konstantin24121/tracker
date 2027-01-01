@@ -13,6 +13,7 @@ export const ApiErrorCode = z.enum([
   'AGENT_NOT_CONNECTED',
   'AGENT_LOCKED',
   'PROVIDER_ERROR',
+  'ABORTED',
   'INTERNAL',
 ]);
 export type ApiErrorCode = z.infer<typeof ApiErrorCode>;

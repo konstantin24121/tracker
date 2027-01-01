@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   AgentChatBody,
+  AgentChatCancelBody,
   AgentKind,
   ConnectAgentTokenBody,
   CreateConversationBody,
@@ -25,8 +26,15 @@ import {
 import { AgentDefaultBaseUrl, AgentKinds } from '../defaults.js';
 import { readOwnedFlow, updateOwnedFlow } from '../flows.js';
 import { splitFlowInstructions } from '../instructions.js';
-import { completeChat, defaultModel, verifyAgentToken } from '../providers/chat.js';
-import { isInvalidCredentials, ProviderError } from '../providers/errors.js';
+import { beginChatRequest, cancelChatRequest, endChatRequest } from '../chat-abort.js';
+import { completeChat, defaultModel, listAgentModels, verifyAgentToken } from '../providers/chat.js';
+import {
+  abortError,
+  ChatAbortedError,
+  isAbortError,
+  isInvalidCredentials,
+  ProviderError,
+} from '../providers/errors.js';
 import { normalizeOpenAiBaseUrl } from '../providers/http.js';
 
 const KindParams = z.object({ kind: AgentKind });
@@ -122,6 +130,40 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       }
       request.log.error({ err: error, kind }, 'Ошибка подключения агента по токену');
       return sendError(reply, 502, 'UPSTREAM_UNAVAILABLE', 'Провайдер временно недоступен');
+    }
+  });
+
+  app.get('/agent/connections/:id/models', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+    const { id } = ConnectionParams.parse(request.params);
+    const owned = await connections.findOwned(id, identity.userId);
+    if (!owned) return sendError(reply, 404, 'NOT_FOUND', 'Подключение агента не найдено');
+    if (owned.status !== 'active') {
+      return sendError(reply, 409, 'CONNECTION_INVALID', 'Подключение агента нужно обновить');
+    }
+    const stored = await credentials.read(owned._id);
+    if (!stored) {
+      await connections.markInvalid(owned._id);
+      return sendError(reply, 409, 'CONNECTION_INVALID', 'Подключение агента нужно обновить');
+    }
+    try {
+      const items = await listAgentModels(owned.kind, owned.baseUrl, stored.apiToken);
+      const fallback = owned.model ?? defaultModel(owned.kind, config);
+      if (fallback && !items.some((item) => item.id === fallback)) {
+        return { items: [{ id: fallback, label: fallback }, ...items] };
+      }
+      return { items };
+    } catch (error) {
+      if (isInvalidCredentials(error)) {
+        await connections.markInvalid(owned._id);
+        return sendError(reply, 401, 'INVALID_CREDENTIALS', 'Провайдер отклонил API-токен');
+      }
+      request.log.error({ err: error, kind: owned.kind }, 'Не удалось получить список моделей');
+      const fallback = owned.model ?? defaultModel(owned.kind, config);
+      if (fallback) return { items: [{ id: fallback, label: fallback }] };
+      const message = error instanceof ProviderError ? error.message : 'Провайдер временно недоступен';
+      return sendError(reply, 502, 'PROVIDER_ERROR', message);
     }
   });
 
@@ -258,6 +300,20 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       conversation = switched;
     }
 
+    const model =
+      body.model ?? conversation.model ?? owned.model ?? defaultModel(owned.kind, config);
+    const cursorAgentId =
+      owned.kind === 'cursor' && conversation.model && model && conversation.model !== model
+        ? null
+        : conversation.cursorAgentId;
+
+    const abort = new AbortController();
+    const onClose = () => {
+      if (!reply.raw.writableEnded) abort.abort();
+    };
+    reply.raw.on('close', onClose);
+    const cancelledBeforeStart = beginChatRequest(body.requestId, abort);
+
     const userMessage = newMessage('user', body.content);
     const history = [
       ...toChatHistory(conversation.messages),
@@ -270,6 +326,9 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     ];
 
     try {
+      if (cancelledBeforeStart || abort.signal.aborted) {
+        throw abortError(cursorAgentId);
+      }
       const result = await completeChat({
         config,
         connection: owned,
@@ -277,8 +336,13 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         flow,
         history,
         latestUserMessage: body.content,
-        cursorAgentId: conversation.cursorAgentId,
+        cursorAgentId,
+        model,
+        signal: abort.signal,
       });
+      if (abort.signal.aborted) {
+        throw abortError(owned.kind === 'cursor' ? result.cursorAgentId : undefined);
+      }
       const parsed = splitFlowInstructions(result.text);
       let nextFlow = flow;
       if (parsed.instructions) {
@@ -303,10 +367,27 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         [userMessage, assistantMessage],
         owned.kind === 'cursor' ? result.cursorAgentId : undefined,
         result.usage,
+        model,
       );
       if (!updated) return sendError(reply, 500, 'INTERNAL', 'Не удалось сохранить диалог');
       return { conversation: toConversationDto(updated), flow: nextFlow };
     } catch (error) {
+      if (isAbortError(error) || abort.signal.aborted) {
+        const abortedAgentId =
+          error instanceof ChatAbortedError ? error.cursorAgentId : conversation.cursorAgentId;
+        await conversations.appendMessages(
+          conversation._id,
+          [{ ...userMessage, canceled: true }],
+          owned.kind === 'cursor' ? abortedAgentId : undefined,
+          undefined,
+          model,
+        );
+        request.log.info({ kind: owned.kind }, 'Запрос к агенту прерван');
+        if (!reply.raw.writableEnded) {
+          return sendError(reply, 499, 'ABORTED', 'Запрос прерван');
+        }
+        return;
+      }
       if (isInvalidCredentials(error)) {
         await connections.markInvalid(owned._id);
         return sendError(reply, 401, 'INVALID_CREDENTIALS', 'Провайдер отклонил API-токен');
@@ -314,6 +395,17 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       request.log.error({ err: error, kind: owned.kind }, 'Ошибка ответа агента');
       const message = error instanceof ProviderError ? error.message : 'Агент временно недоступен';
       return sendError(reply, 502, 'PROVIDER_ERROR', message);
+    } finally {
+      endChatRequest(body.requestId);
+      reply.raw.off('close', onClose);
     }
+  });
+
+  app.post('/agent/chat/cancel', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+    const body = AgentChatCancelBody.parse(request.body);
+    cancelChatRequest(body.requestId);
+    return { ok: true as const };
   });
 }

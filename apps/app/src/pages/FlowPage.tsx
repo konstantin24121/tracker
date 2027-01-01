@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import type { AgentKind, ConversationMessage, ConversationUsage } from '@tacker/shared';
 import { ApiError } from '../api/client';
+import { readStoredAgentModel, writeStoredAgentModel } from '../agents/modelStorage';
 import {
+  isChatAbortError,
   useAgentChat,
+  useAgentModels,
   useAgentsCatalog,
   useConversation,
   useConversations,
@@ -120,7 +123,9 @@ export function FlowPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const conversationQuery = useConversation(activeId ?? undefined);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pickedModel, setPickedModel] = useState<string | null>(null);
   const [failedText, setFailedText] = useState<string | null>(null);
+  const [stoppedText, setStoppedText] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [cachedMessages, setCachedMessages] = useState<ConversationMessage[]>([]);
   const [hydratedFlowId, setHydratedFlowId] = useState<string | null>(null);
@@ -135,8 +140,10 @@ export function FlowPage() {
     );
   });
   const [chatStacked, setChatStacked] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
   const savedInstructions = useRef('');
   const saveInstructions = useRef(updateFlow.mutate);
+  const ensuredChatFlowId = useRef<string | null>(null);
   saveInstructions.current = updateFlow.mutate;
   const conversation = conversationQuery.data?.conversation ?? null;
   const serverMessages = conversation?.messages ?? [];
@@ -149,6 +156,25 @@ export function FlowPage() {
     connected.find((item) => item.connection?.id === activeConnectionId)?.kind ??
     conversation?.kind ??
     null;
+  const modelsQuery = useAgentModels(activeConnectionId ?? undefined);
+  const models = modelsQuery.data?.items ?? [];
+  const connectionModel =
+    connected.find((item) => item.connection?.id === activeConnectionId)?.connection?.model ?? null;
+  const preferredModels = [
+    pickedModel,
+    conversation?.model ?? null,
+    activeConnectionId ? readStoredAgentModel(activeConnectionId) : null,
+    connectionModel,
+  ];
+  const activeModel =
+    preferredModels.find(
+      (item) => item && (models.length === 0 || models.some((model) => model.id === item)),
+    ) ??
+    models[0]?.id ??
+    preferredModels.find((item) => item) ??
+    null;
+  const activeModelLabel =
+    models.find((item) => item.id === activeModel)?.label ?? activeModel ?? t('flow.modelSelect');
 
   useEffect(() => {
     if (!flowId) return;
@@ -158,14 +184,20 @@ export function FlowPage() {
   }, [flowId]);
 
   useEffect(() => {
+    setPickedModel(null);
+  }, [activeId, activeConnectionId]);
+
+  useEffect(() => {
     if (!flowId || hydratedFlowId !== flowId || conversationsQuery.isPending) return;
+    if (deleteConversation.isPending || createConversation.isPending) return;
     if (activeId && conversations.some((item) => item.id === activeId)) return;
-    if (activeId && (conversationsQuery.isFetching || createConversation.isPending)) return;
+    if (activeId && conversationsQuery.isFetching) return;
     const stored = readLocalFlowChats(flowId);
     const nextId =
       (stored.activeId && conversations.some((item) => item.id === stored.activeId)
         ? stored.activeId
         : conversations.at(-1)?.id) ?? null;
+    if (nextId === activeId) return;
     setActiveId(nextId);
   }, [
     activeId,
@@ -173,6 +205,38 @@ export function FlowPage() {
     conversationsQuery.isFetching,
     conversationsQuery.isPending,
     createConversation.isPending,
+    deleteConversation.isPending,
+    flowId,
+    hydratedFlowId,
+  ]);
+
+  useEffect(() => {
+    if (!flowId || hydratedFlowId !== flowId) return;
+    if (conversationsQuery.isPending || catalog.isPending) return;
+    if (ensuredChatFlowId.current === flowId) return;
+    if (conversations.length > 0 || !activeConnectionId) {
+      ensuredChatFlowId.current = flowId;
+      return;
+    }
+    if (createConversation.isPending) return;
+    ensuredChatFlowId.current = flowId;
+    createConversation.mutate(
+      { flowId, connectionId: activeConnectionId },
+      {
+        onSuccess: (data) => {
+          selectConversation(data.conversation.id);
+        },
+        onError: () => {
+          ensuredChatFlowId.current = null;
+        },
+      },
+    );
+  }, [
+    activeConnectionId,
+    catalog.isPending,
+    conversations.length,
+    conversationsQuery.isPending,
+    createConversation,
     flowId,
     hydratedFlowId,
   ]);
@@ -182,6 +246,7 @@ export function FlowPage() {
     const stored = readLocalFlowChatDraft(flowId, activeId);
     setCachedMessages(stored.messages);
     setFailedText(stored.failedText);
+    setStoppedText(null);
     setLocalError(stored.error);
     if (stored.connectionId) setSelectedId(stored.connectionId);
     setHydratedChatId(activeId);
@@ -250,7 +315,7 @@ export function FlowPage() {
     return () => window.clearTimeout(timer);
   }, [flow, flowId, instructionsDraft]);
 
-  const pendingText = chat.isPending ? chat.variables?.content : failedText;
+  const pendingText = chat.isPending ? chat.variables?.content : (failedText ?? stoppedText);
   const showThread = messages.length > 0 || Boolean(pendingText) || Boolean(localError);
 
   if (flowQuery.isPending) {
@@ -329,19 +394,26 @@ export function FlowPage() {
   };
 
   const removeConversation = (id: string) => {
+    if (!flowId) return;
+    const remaining = conversations.filter((item) => item.id !== id);
+    const nextId = activeId === id ? (remaining.at(-1)?.id ?? null) : activeId;
+    if (activeId === id) {
+      setActiveId(nextId);
+      setCachedMessages([]);
+      setFailedText(null);
+      setLocalError(null);
+      writeLocalFlowChats(flowId, { ...readLocalFlowChats(flowId), activeId: nextId });
+    }
+    clearLocalFlowChatDraft(flowId, id);
     deleteConversation.mutate(id, {
       onSuccess: () => {
-        if (flowId) clearLocalFlowChatDraft(flowId, id);
         setPendingDeleteId(null);
-        if (activeId !== id) return;
-        const remaining = conversations.filter((item) => item.id !== id);
-        const nextId = remaining.at(-1)?.id ?? null;
-        setActiveId(nextId);
-        setCachedMessages([]);
-        setFailedText(null);
-        setLocalError(null);
-        if (flowId) {
-          writeLocalFlowChats(flowId, { ...readLocalFlowChats(flowId), activeId: nextId });
+      },
+      onError: () => {
+        setPendingDeleteId(null);
+        if (activeId === id) {
+          setActiveId(id);
+          writeLocalFlowChats(flowId, { ...readLocalFlowChats(flowId), activeId: id });
         }
       },
     });
@@ -368,6 +440,7 @@ export function FlowPage() {
     }
     const send = (conversationId: string) => {
       setFailedText(null);
+      setStoppedText(null);
       setLocalError(null);
       persist({ conversationId, failedText: null, error: null });
       chat.mutate(
@@ -376,12 +449,14 @@ export function FlowPage() {
           flowId,
           connectionId: activeConnectionId,
           conversationId,
+          model: activeModel ?? undefined,
         },
         {
           onSuccess: (data) => {
             setActiveId(data.conversation.id);
             setCachedMessages(data.conversation.messages);
             setFailedText(null);
+            setStoppedText(null);
             setLocalError(null);
             persist({
               conversationId: data.conversation.id,
@@ -391,6 +466,25 @@ export function FlowPage() {
             });
           },
           onError: (error) => {
+            if (isChatAbortError(error)) {
+              setFailedText(null);
+              setStoppedText(value);
+              setLocalError(null);
+              persist({ conversationId, failedText: null, error: null });
+              void (async () => {
+                for (let attempt = 0; attempt < 20; attempt += 1) {
+                  const result = await conversationQuery.refetch();
+                  const next = result.data?.conversation.messages;
+                  if (next?.some((message) => message.role === 'user' && message.content === value)) {
+                    setCachedMessages(next);
+                    setStoppedText(null);
+                    return;
+                  }
+                  await new Promise((resolve) => window.setTimeout(resolve, 150));
+                }
+              })();
+              return;
+            }
             const message = t(chatErrorKey(error));
             setFailedText(value);
             setLocalError(message);
@@ -450,6 +544,17 @@ export function FlowPage() {
             />
           }
           endInset={chatStacked ? undefined : chatWidth || undefined}
+          actions={
+            chatStacked ? (
+              <IconButton
+                label={chatOpen ? t('flow.hideChat') : t('flow.showChat')}
+                aria-expanded={chatOpen}
+                onClick={() => setChatOpen((value) => !value)}
+              >
+                <Icon name="chat" />
+              </IconButton>
+            ) : null
+          }
         />
         <div className={styles.workspace}>
           <SplitPane
@@ -458,6 +563,8 @@ export function FlowPage() {
             defaultEndToken="--size-flow-chat"
             storageKey="tacker.flow.chatWidth"
             handleLabel={t('flow.resizeChat')}
+            compact="overlay"
+            overlayOpen={chatOpen}
             onEndSizeChange={setChatWidth}
             onStackedChange={setChatStacked}
             start={
@@ -526,7 +633,7 @@ export function FlowPage() {
               </section>
             }
             end={
-              <section className={cx(styles.chat, !chatStacked && styles.chatSplit)}>
+              <section className={cx(styles.chat, styles.chatSplit)}>
                 <div className={styles.chatHead}>
                   <TabStrip
                     items={conversations.map((item) => ({
@@ -539,29 +646,44 @@ export function FlowPage() {
                     onClose={onCloseChat}
                     closeLabel={t('flow.closeChat')}
                     actions={
-                      <IconButton
-                        label={t('home.newChat')}
-                        size="sm"
-                        onClick={onNewChat}
-                        disabled={busy}
-                      >
-                        <Icon name="plus" size="sm" />
-                      </IconButton>
+                      <>
+                        <IconButton
+                          label={t('home.newChat')}
+                          size="sm"
+                          onClick={onNewChat}
+                          disabled={busy}
+                        >
+                          <Icon name="plus" size="sm" />
+                        </IconButton>
+                        {chatStacked ? (
+                          <IconButton
+                            label={t('flow.hideChat')}
+                            size="sm"
+                            onClick={() => setChatOpen(false)}
+                          >
+                            <Icon name="close" size="sm" />
+                          </IconButton>
+                        ) : null}
+                      </>
                     }
                   />
                 </div>
-                {catalog.isPending ||
-                conversationsQuery.isPending ||
-                conversationQuery.isPending ? (
-                  <Spinner />
-                ) : null}
                 {showThread ? (
                   <MessageThread>
-                    {messages.map((message) => (
+                    {messages.map((message, index) => {
+                      const next = messages[index + 1];
+                      const canceled =
+                        message.role === 'user' &&
+                        (Boolean(message.canceled) ||
+                          next?.role === 'user' ||
+                          (!next && !chat.isPending && !pendingText));
+                      return (
                       <Message
                         key={message.id}
                         role={message.role}
                         thinking={message.thinking}
+                        canceled={canceled}
+                        canceledLabel={t('flow.canceled')}
                         thinkingLabel={
                           message.role === 'assistant' &&
                           (message.thinking || message.thinkingDurationMs)
@@ -575,8 +697,17 @@ export function FlowPage() {
                       >
                         {message.content}
                       </Message>
-                    ))}
-                    {pendingText ? <Message role="user">{pendingText}</Message> : null}
+                      );
+                    })}
+                    {pendingText ? (
+                      <Message
+                        role="user"
+                        canceled={Boolean(stoppedText) && !chat.isPending}
+                        canceledLabel={t('flow.canceled')}
+                      >
+                        {pendingText}
+                      </Message>
+                    ) : null}
                     {chat.isPending ? (
                       <Message role="assistant" pending thinkingLabel={t('flow.thinking')} />
                     ) : null}
@@ -607,6 +738,11 @@ export function FlowPage() {
                 <Composer
                   placeholder={t('flow.composerPlaceholder')}
                   disabled={busy}
+                  pending={chat.isPending}
+                  onStop={() => {
+                    setStoppedText(chat.variables?.content ?? null);
+                    chat.abort();
+                  }}
                   usage={usageLabel}
                   agent={
                     connected.length > 0 ? (
@@ -621,7 +757,6 @@ export function FlowPage() {
                             disabled={locked}
                             aria-label={t('home.agentSelect')}
                           >
-                            {activeKind ? <AgentIcon kind={activeKind} size="sm" /> : null}
                             <span>
                               {activeKind === 'claude'
                                 ? t('agent.claude')
@@ -639,6 +774,7 @@ export function FlowPage() {
                           <MenuItem
                             key={item.connection!.id}
                             icon={<AgentIcon kind={item.kind} size="sm" />}
+                            selected={item.connection!.id === activeConnectionId}
                             onClick={() => setSelectedId(item.connection!.id)}
                           >
                             {item.kind === 'claude'
@@ -646,6 +782,42 @@ export function FlowPage() {
                               : item.kind === 'cursor'
                                 ? t('agent.cursor')
                                 : t('agent.openai')}
+                          </MenuItem>
+                        ))}
+                      </Menu>
+                    ) : null
+                  }
+                  model={
+                    connected.length > 0 ? (
+                      <Menu
+                        inline
+                        placement="up"
+                        scroll
+                        disabled={busy || models.length === 0}
+                        trigger={
+                          <button
+                            type="button"
+                            className={styles.agentPick}
+                            disabled={busy || models.length === 0}
+                            aria-label={`${t('flow.modelSelect')}: ${activeModelLabel}`}
+                          >
+                            <span>{activeModelLabel}</span>
+                            <Icon name="chevronDown" size="sm" />
+                          </button>
+                        }
+                      >
+                        {models.map((item) => (
+                          <MenuItem
+                            key={item.id}
+                            selected={item.id === activeModel}
+                            onClick={() => {
+                              setPickedModel(item.id);
+                              if (activeConnectionId) {
+                                writeStoredAgentModel(activeConnectionId, item.id);
+                              }
+                            }}
+                          >
+                            {item.label}
                           </MenuItem>
                         ))}
                       </Menu>

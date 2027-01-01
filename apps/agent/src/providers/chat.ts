@@ -2,9 +2,9 @@ import type { AgentKind, Flow } from '@tacker/shared';
 import type { AgentConfig } from '../config.js';
 import { buildFlowAgentInstructions } from '../instructions.js';
 import type { AgentConnectionDoc } from '../connections/repository.js';
-import { chatClaude, verifyClaudeToken } from './claude.js';
-import { buildCursorPrompt, chatCursor, verifyCursorToken } from './cursor.js';
-import { chatOpenAi, verifyOpenAiToken } from './openai.js';
+import { chatClaude, listClaudeModels, verifyClaudeToken } from './claude.js';
+import { buildCursorPrompt, chatCursor, listCursorModels, verifyCursorToken } from './cursor.js';
+import { chatOpenAi, listOpenAiModels, verifyOpenAiToken } from './openai.js';
 import type { ChatCompletion, ChatTurn } from './types.js';
 
 export async function verifyAgentToken(
@@ -23,6 +23,16 @@ export function defaultModel(kind: AgentKind, config: AgentConfig): string | nul
   return null;
 }
 
+export async function listAgentModels(
+  kind: AgentKind,
+  baseUrl: string,
+  apiToken: string,
+): Promise<Array<{ id: string; label: string }>> {
+  if (kind === 'claude') return listClaudeModels(baseUrl, apiToken);
+  if (kind === 'cursor') return listCursorModels(baseUrl, apiToken);
+  return listOpenAiModels(baseUrl, apiToken);
+}
+
 export async function completeChat(input: {
   config: AgentConfig;
   connection: AgentConnectionDoc;
@@ -31,10 +41,13 @@ export async function completeChat(input: {
   history: ChatTurn[];
   latestUserMessage: string;
   cursorAgentId: string | null;
+  model?: string | null;
+  signal?: AbortSignal;
   system?: string;
 }): Promise<ChatCompletion> {
   const system = input.system ?? buildFlowAgentInstructions(input.flow);
-  const model = input.connection.model ?? defaultModel(input.connection.kind, input.config);
+  const model =
+    input.model ?? input.connection.model ?? defaultModel(input.connection.kind, input.config);
   if (input.connection.kind === 'claude') {
     const result = await chatClaude({
       baseUrl: input.connection.baseUrl,
@@ -42,6 +55,7 @@ export async function completeChat(input: {
       model: model ?? input.config.AGENT_CLAUDE_MODEL,
       system,
       messages: input.history,
+      signal: input.signal,
     });
     return { ...result, cursorAgentId: null };
   }
@@ -52,6 +66,7 @@ export async function completeChat(input: {
       model: model ?? input.config.AGENT_OPENAI_MODEL,
       system,
       messages: input.history,
+      signal: input.signal,
     });
     return { ...result, cursorAgentId: null };
   }
@@ -69,6 +84,8 @@ export async function completeChat(input: {
       latestUserMessage: input.latestUserMessage,
       isFollowUp,
     }),
+    model,
+    signal: input.signal,
   });
   return result;
 }

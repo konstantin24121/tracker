@@ -29,6 +29,7 @@ export const ConversationMessage = z.object({
   content: z.string(),
   thinking: z.string().nullable(),
   thinkingDurationMs: z.number().int().nonnegative().nullable(),
+  canceled: z.boolean().optional(),
   createdAt: z.iso.datetime(),
 });
 export type ConversationMessage = z.infer<typeof ConversationMessage>;
@@ -44,6 +45,13 @@ export const ConversationUsage = z.object({
 });
 export type ConversationUsage = z.infer<typeof ConversationUsage>;
 
+/** Модель провайдера, которую можно выбрать в чате. */
+export const AgentModel = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+});
+export type AgentModel = z.infer<typeof AgentModel>;
+
 /** Диалог пользователя с подключённым агентом внутри одного Flow. */
 export const Conversation = z.object({
   id: z.string(),
@@ -51,6 +59,7 @@ export const Conversation = z.object({
   flowId: z.string(),
   connectionId: z.string(),
   kind: AgentKind,
+  model: z.string().nullable(),
   title: z.string(),
   messageCount: z.number().int().nonnegative(),
   messages: z.array(ConversationMessage),

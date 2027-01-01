@@ -941,6 +941,9 @@ export function DevPage() {
                       <ChatThink label={t('flow.thinking')} pending />
                       <MessageThread>
                         <Message role="user">Show my open Jira tasks as a board.</Message>
+                        <Message role="user" canceled canceledLabel={t('flow.canceled')}>
+                          Stop this answer.
+                        </Message>
                         <Message
                           role="assistant"
                           thinking="The user wants a kanban of assigned Jira issues. I should confirm the entity and the status columns."
