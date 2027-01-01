@@ -7,7 +7,8 @@ import {
   ConversationListItem,
 } from '../domain/agent.js';
 import { Flow } from '../domain/flow.js';
-import { FlowDraft } from '../domain/flow-data.js';
+import { FlowDraft, FlowSourceRecordKind } from '../domain/flow-data.js';
+import { SourceKind } from '../domain/source.js';
 
 export const AgentCatalogItem = z.object({
   kind: AgentKind,
@@ -66,6 +67,27 @@ export const DeleteConversationResponse = z.object({
 });
 export type DeleteConversationResponse = z.infer<typeof DeleteConversationResponse>;
 
+/** Тип записи источника: подключён ли он и есть ли у него локальная схема снимка. */
+export const FlowAgentWorkspaceRecord = z.object({
+  kind: FlowSourceRecordKind,
+  synced: z.boolean(),
+});
+export type FlowAgentWorkspaceRecord = z.infer<typeof FlowAgentWorkspaceRecord>;
+
+/** Подключение источника. В чат уходит схема записей, не сами синхронизированные данные. */
+export const FlowAgentWorkspaceSource = z.object({
+  source: SourceKind,
+  connected: z.boolean(),
+  records: z.array(FlowAgentWorkspaceRecord).max(16),
+});
+export type FlowAgentWorkspaceSource = z.infer<typeof FlowAgentWorkspaceSource>;
+
+/** Инвентарь рабочего места: подключённые сервисы и схема синхронизированных записей. */
+export const FlowAgentWorkspace = z.object({
+  sources: z.array(FlowAgentWorkspaceSource).max(16),
+});
+export type FlowAgentWorkspace = z.infer<typeof FlowAgentWorkspace>;
+
 export const AgentChatBody = z.object({
   content: z.string().trim().min(1).max(16_000),
   flowId: z.string().min(1),
@@ -74,6 +96,7 @@ export const AgentChatBody = z.object({
   model: z.string().min(1).optional(),
   requestId: z.string().uuid().optional(),
   draft: FlowDraft.optional(),
+  workspace: FlowAgentWorkspace.optional(),
 });
 export type AgentChatBody = z.infer<typeof AgentChatBody>;
 

@@ -358,6 +358,7 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         connection: owned,
         apiToken: stored.apiToken,
         flow: workingFlow,
+        workspace: body.workspace,
         history,
         latestUserMessage: body.content,
         cursorAgentId,
@@ -395,6 +396,7 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
           connection: owned,
           apiToken: stored.apiToken,
           flow: workingFlow,
+          workspace: body.workspace,
           history,
           latestUserMessage:
             'The previous reply changed the Flow but omitted the required hidden fences. Send the visible answer again and include the full ```flow-data and ```flow-instructions fences for the current decision.',

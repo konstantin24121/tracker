@@ -11,7 +11,7 @@
 
 - `Flow.settings.data.filter` хранит дерево условий `FlowFilter` или `null`.
 - Узлы дерева: `and`, `or`, `not`, сравнения `eq`/`neq`/`gt`/`gte`/`lt`/`lte`, `in`/`nin`, строковые `contains`/`startsWith`/`endsWith`/`matches`, проверки `empty`/`notEmpty`/`exists`.
-- Поле — ключ сущности или путь локальной записи, включая вложенные `assignee.accountId` и `assignee.displayName`.
+- Поле — ключ сущности или путь локальной записи, включая вложенные `assignee.accountId`, `assignee.displayName`, `merge_request.state` и `pipeline.status`.
 - Значение `{ "$ref": "currentUser" }` сравнивается с учёткой текущего пользователя в источнике.
 - Агент предлагает фильтр в том же черновике `flow-data`. Приложение исполняет дерево при сборке набора в браузере.
 - Глубина и размер дерева ограничены, чтобы черновик оставался проверяемым.
@@ -20,4 +20,4 @@
 
 - Сложный отбор не требует исполняемого скрипта и песочницы `runner`.
 - [ADR-0026](0026-flow-data-layer-entity-schema.md) по-прежнему описывает сущность; узкий отбор задаёт это решение.
-- Привязка GitLab/Slack остаётся следующим шагом.
+- Привязка merge request GitLab описана в [ADR-0033](0033-flow-gitlab-merge-request-bind.md). Привязка Slack остаётся следующим шагом.

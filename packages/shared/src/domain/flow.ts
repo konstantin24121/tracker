@@ -93,19 +93,21 @@ export function normalizeFlowSettings(value: unknown): FlowSettings {
   if (!value || typeof value !== 'object') return empty;
 
   const raw = value as {
-    data?: { description?: unknown; entity?: unknown; filter?: unknown };
+    data?: { description?: unknown; entity?: unknown; binds?: unknown; filter?: unknown };
     visualization?: { description?: unknown; schema?: unknown };
   };
   const dataDescription = raw.data?.description;
   const visualizationDescription = raw.visualization?.description;
   const visualizationSchema = raw.visualization?.schema;
   const entity = FlowEntity.nullable().safeParse(raw.data?.entity ?? null);
+  const binds = FlowDataSettings.shape.binds.safeParse(raw.data?.binds ?? []);
   const filter = FlowFilter.nullable().safeParse(raw.data?.filter ?? null);
 
   return {
     data: {
       description: typeof dataDescription === 'string' ? dataDescription : '',
       entity: entity.success ? entity.data : null,
+      binds: binds.success ? binds.data : [],
       filter: filter.success ? filter.data : null,
     },
     visualization: {

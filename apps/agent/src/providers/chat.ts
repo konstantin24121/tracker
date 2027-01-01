@@ -1,4 +1,4 @@
-import type { AgentKind, Flow } from '@tacker/shared';
+import type { AgentKind, Flow, FlowAgentWorkspace } from '@tacker/shared';
 import type { AgentConfig } from '../config.js';
 import { buildFlowAgentInstructions } from '../instructions.js';
 import type { AgentConnectionDoc } from '../connections/repository.js';
@@ -38,6 +38,7 @@ export async function completeChat(input: {
   connection: AgentConnectionDoc;
   apiToken: string;
   flow: Flow;
+  workspace?: FlowAgentWorkspace;
   history: ChatTurn[];
   latestUserMessage: string;
   cursorAgentId: string | null;
@@ -46,7 +47,7 @@ export async function completeChat(input: {
   system?: string;
   stream?: ChatStreamHandlers;
 }): Promise<ChatCompletion> {
-  const system = input.system ?? buildFlowAgentInstructions(input.flow);
+  const system = input.system ?? buildFlowAgentInstructions(input.flow, input.workspace);
   const model =
     input.model ?? input.connection.model ?? defaultModel(input.connection.kind, input.config);
   if (input.connection.kind === 'claude') {

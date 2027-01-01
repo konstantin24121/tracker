@@ -1,29 +1,18 @@
-import { FlowDataSettings, type Flow } from '@tacker/shared';
+import {
+  FLOW_SOURCE_CATALOG,
+  FlowDataSettings,
+  flowDatasetFields,
+  resolveFlowBinds,
+  type Flow,
+  type FlowAgentWorkspace,
+  type FlowSourceCatalogItem,
+} from '@tacker/shared';
 
 const INSTRUCTIONS_FENCE = /```flow-instructions\s*([\s\S]*?)```/;
 const DATA_FENCE = /```flow-data\s*([\s\S]*?)```/;
 const JSON_FENCE = /```json\s*([\s\S]*?)```/;
 
-const DATA_SCHEMA_HELP = `Data layer schema (JSON):
-{
-  "description": "human description of the data layer, in the user's language",
-  "entity": {
-    "key": "task",
-    "title": "Task",
-    "description": "what one record of this Flow is",
-    "id": { "source": "jira", "kind": "issue", "field": "key" },
-    "sources": [{ "source": "jira", "kind": "issue" }],
-    "fields": [
-      { "key": "key", "title": "Key", "source": "jira", "kind": "issue", "field": "key" },
-      { "key": "summary", "title": "Summary", "source": "jira", "kind": "issue", "field": "summary" },
-      { "key": "status", "title": "Status", "source": "jira", "kind": "issue", "field": "status" },
-      { "key": "assignee", "title": "Assignee", "source": "jira", "kind": "issue", "field": "assignee" }
-    ]
-  },
-  "filter": null
-}
-
-Filter language (JSON). null means every local record of the declared sources.
+const FILTER_LANGUAGE_HELP = `Filter language (JSON). null means every local record of the declared sources.
 A filter is a tree. Combine conditions with and / or / not:
 { "op": "and", "args": [ ...filters ] }
 { "op": "or", "args": [ ...filters ] }
@@ -38,11 +27,11 @@ ops: eq, neq, gt, gte, lt, lte, contains, startsWith, endsWith, matches
 { "op": "notEmpty", "field": "assignee" }
 { "op": "exists", "field": "assignee" }
 
-Field paths: entity field keys (status, assignee, summary) or source paths (assignee.accountId, assignee.displayName, assignee.emailAddress). Nested paths are allowed.
-Current user: { "$ref": "currentUser" }. Use it for "my tasks":
+Field paths: entity field keys or source paths such as assignee.displayName and merge_request.state. Nested paths are allowed. A bound list matches if any attached record matches. Use the kind name as the list path: merge_request, pipeline, message.
+Current user: { "$ref": "currentUser" }. Use it for "my records":
 { "op": "eq", "field": "assignee", "value": { "$ref": "currentUser" } }
 
-Complex example, my open tasks whose summary mentions review:
+Complex example:
 {
   "op": "and",
   "args": [
@@ -50,27 +39,158 @@ Complex example, my open tasks whose summary mentions review:
     { "op": "nin", "field": "status", "value": ["Done"] },
     { "op": "contains", "field": "summary", "value": "review" }
   ]
+}`;
+
+function workspaceRecordSynced(
+  workspace: FlowAgentWorkspace | undefined,
+  item: FlowSourceCatalogItem,
+): boolean {
+  const source = workspace?.sources.find((entry) => entry.source === item.source);
+  return Boolean(source?.records.find((record) => record.kind === item.kind)?.synced);
 }
 
-Rules for the first data layer:
+function workspaceSourceConnected(
+  workspace: FlowAgentWorkspace | undefined,
+  source: FlowSourceCatalogItem['source'],
+): boolean {
+  return Boolean(workspace?.sources.find((entry) => entry.source === source)?.connected);
+}
+
+function catalogUsageLine(item: FlowSourceCatalogItem): string {
+  const parts = [
+    `id field ${item.idField}`,
+    `fields: ${item.fields.join(', ')}`,
+    item.assemblable ? 'the data layer can assemble this kind' : 'the data layer cannot assemble this kind yet',
+  ];
+  if (item.usages.includes('entity')) parts.push('can be the Flow entity');
+  if (item.usages.includes('bind')) {
+    parts.push('can bind to the entity');
+    if (item.defaultBind) {
+      parts.push(`default bind ${JSON.stringify(item.defaultBind)}`);
+    }
+  }
+  if (item.usages.includes('attach') && item.attachAfter) {
+    parts.push(
+      `the assembler attaches the latest record after ${item.attachAfter.source} ${item.attachAfter.kind}`,
+    );
+  }
+  return parts.join('; ');
+}
+
+function renderWorkspaceInventory(workspace: FlowAgentWorkspace | undefined): string {
+  if (!workspace) {
+    return `Workspace schema was not provided. Do not guess which sources are connected. Ask the user to retry if you need that schema.`;
+  }
+  if (workspace.sources.length === 0) {
+    return `Workspace schema is empty. No source connections were reported.`;
+  }
+  return workspace.sources
+    .map((source) => {
+      const header = source.connected ? `${source.source}: connected` : `${source.source}: not connected`;
+      const records = source.records
+        .map((record) => {
+          const item = FLOW_SOURCE_CATALOG.find(
+            (entry) => entry.source === source.source && entry.kind === record.kind,
+          );
+          const usage = item ? catalogUsageLine(item) : 'no catalog entry';
+          const state = record.synced ? 'synced' : 'not synced';
+          return `  - ${record.kind}: ${state}; ${usage}`;
+        })
+        .join('\n');
+      return `${header}\n${records}`;
+    })
+    .join('\n');
+}
+
+function exampleEntityItem(workspace: FlowAgentWorkspace | undefined): FlowSourceCatalogItem | null {
+  return (
+    FLOW_SOURCE_CATALOG.find(
+      (item) =>
+        item.assemblable &&
+        item.usages.includes('entity') &&
+        workspaceSourceConnected(workspace, item.source) &&
+        workspaceRecordSynced(workspace, item),
+    ) ??
+    FLOW_SOURCE_CATALOG.find((item) => item.assemblable && item.usages.includes('entity')) ??
+    null
+  );
+}
+
+function exampleBindItem(workspace: FlowAgentWorkspace | undefined): FlowSourceCatalogItem | null {
+  return (
+    FLOW_SOURCE_CATALOG.find(
+      (item) =>
+        item.assemblable &&
+        item.usages.includes('bind') &&
+        item.defaultBind &&
+        workspaceSourceConnected(workspace, item.source) &&
+        workspaceRecordSynced(workspace, item),
+    ) ??
+    FLOW_SOURCE_CATALOG.find(
+      (item) => item.assemblable && item.usages.includes('bind') && item.defaultBind,
+    ) ??
+    null
+  );
+}
+
+function buildDataSchemaHelp(workspace: FlowAgentWorkspace | undefined): string {
+  const entity = exampleEntityItem(workspace);
+  const bind = exampleBindItem(workspace);
+  const example = {
+    description: "human description of the data layer, in the user's language",
+    entity: entity
+      ? {
+          key: entity.kind,
+          description: 'what one record of this Flow is',
+          id: { source: entity.source, kind: entity.kind, field: entity.idField },
+          sources: [
+            { source: entity.source, kind: entity.kind },
+            ...(bind ? [{ source: bind.source, kind: bind.kind }] : []),
+          ],
+          fields: [],
+        }
+      : null,
+    binds: bind?.defaultBind ? [bind.defaultBind] : [],
+    filter: null,
+  };
+
+  return `Data layer schema (JSON):
+${JSON.stringify(example, null, 2)}
+
+${FILTER_LANGUAGE_HELP}
+
+Rules for the data layer:
 - A Flow has one entity. Declare it before visualization.
 - The user names the entity in ordinary language. You write the schema as a draft in the same turn.
-- Work with source record IDs and field names. Do not copy issue field values into the payload.
-- First implementation reads local Jira issues only: source "jira", kind "issue".
-- Jira issue fields available in the local snapshot: id, key, summary, status, assignee, reporter, updatedAt, url.
-- entity.id.field is the identifier of one entity. For Jira tasks use "key".
-- entity.fields lists the fields the Flow works with. Each field points at a source record field.
-- If the user names Jira tasks and does not limit fields, include key, summary, status, assignee, reporter, updatedAt, and url.
+- Work with source record IDs and field names. Do not copy source field values into the payload.
+- The browser assembles the dataset from the local snapshot. This chat receives the schema of connected sources, not the synced records. Missing record values do not mean a source is disconnected.
+- Use the workspace schema above as the source of truth for connections, which kinds are synced, their fields, and how each kind can be used.
+- Do not repeat record values, counts, accounts, or user lists. The schema is enough.
+- Use only connected sources. If a connected kind is not synced, say the snapshot is empty and ask the user to sync.
+- If a source is not connected, say so and do not write that source into the draft.
+- If a kind is synced but the catalog says the data layer cannot assemble it yet, say the schema is already synced and that assembly of that kind comes later.
+- If the user asks to use a connected assemblable kind that is synced, update sources and binds in the same draft.
+- entity.id.field is the identifier of one entity. Use the catalog id field of the chosen entity kind.
+- entity.sources lists every source the Flow reads, including bound kinds.
+- entity.fields is always an empty array. Do not choose, rename, or omit fields.
+- The data table shows every catalog field of the declared assemblable sources, binds, and attached kinds. A field from several bound records is a list.
+- Visualization receives that same full field set. Do not drop fields from the view.
+- When the user describes how records belong together, write a bind. Prefer the catalog default bind when it matches the request. A bind match uses { "field", "contains" } with a string or { "$ref": "entity.id" }.
+- Keep entity records that have no bound match unless the user asks to drop them. To keep only records with a bound match, filter with { "op": "notEmpty", "field": "<bound kind>" }.
+- Filter can use entity fields and bound fields in the same tree.
 - When the user describes which records belong in the Flow, write that rule into filter. Nest and / or / not as deeply as the request needs.
 - If the user does not limit records, keep filter null.
-- Put the human description of the filter into description, in the user's language.
-- GitLab and Slack binding come later. If the user asks for them now, declare the Jira entity first and say the extra sources are the next step.
-- entity.key is a lowercase slug: task, merge_request, person.
+- Put the human description of the filter and binds into description, in the user's language.
+- entity.key is a lowercase slug: task, merge_request, person. Do not send entity.title.
 - Send the full data settings object, not a diff.`;
+}
 
 /** Готовые инструкции агента: диалог о Flow, слой данных и слой визуализации. */
-export function buildFlowAgentInstructions(flow: Flow): string {
-  return `You are the Tacker agent. Tacker is a personal workspace on top of Jira, GitLab, and Slack.
+export function buildFlowAgentInstructions(
+  flow: Flow,
+  workspace?: FlowAgentWorkspace,
+): string {
+  return `You are the Tacker agent. Tacker is a personal workspace on top of the user's connected work sources.
 
 You help the user design one Flow: a named view of their local data. Keep the conversation going across turns. Remember what the user already decided in this chat and do not ask again unless something is unclear.
 
@@ -79,6 +199,9 @@ A Flow has:
 2. Data layer — one entity, filtering of the local snapshot, and binding of source records to that entity.
 3. Visualization layer — UI schema: view, preview, buttons, and actions.
 4. Instructions — markdown workflow of this Flow, written in the user's language.
+
+Workspace schema:
+${renderWorkspaceInventory(workspace)}
 
 Current Flow:
 - id: ${flow.id}
@@ -89,7 +212,7 @@ Current Flow:
 - instructions:
 ${flow.instructions.trim() || '(none yet)'}
 
-${DATA_SCHEMA_HELP}
+${buildDataSchemaHelp(workspace)}
 
 Rules:
 - Speak the user's language.
@@ -100,13 +223,14 @@ Rules:
 - If the field, filter, or meaning of the request is unclear, ask that question in the visible reply. Do not leave the question only in thinking.
 - Ask a clarifying question when the entity itself is unclear.
 - After each decision, restate the current Flow in a short summary: title, entity, data, visualization.
-- Do not invent issue keys, merge requests, or Slack messages. If you have no live source data, say so and continue with the Flow design.
+- Do not invent source record ids, titles, or messages. The browser reads the local snapshot. Do not say a source is disconnected just because this chat has no live dump.
+- Trust the workspace schema for which sources are connected and which kinds are synced. Use those kinds when the user asks for them. Do not invent or repeat synced record values.
 - Do not ask for tokens or credentials. Source and agent tokens stay on the Tacker server.
 - Do not write executable scripts.
 - Keep answers concrete and short enough to act on.
 - Treat the Flow instructions as the lasting context of this Flow. Follow them in every new chat.
 - The user can edit the instructions markdown directly. Keep their wording unless a new decision changes it.
-- When the user names or changes the entity or the filter, you MUST propose both the data layer and the Flow instructions in this same reply.
+- When the user names or changes the entity, the binds, or the filter, you MUST propose both the data layer and the Flow instructions in this same reply.
 - If the user asks to narrow, widen, or otherwise change which records belong in the Flow, update filter in the same draft.
 - Put the full data settings in this fence, separate from the visible reply:
 
@@ -166,15 +290,22 @@ function extractBareDataSettings(text: string): FlowDataSettings | null {
 export function fallbackFlowInstructions(flow: Flow, data: FlowDataSettings): string {
   const entity = data.entity;
   if (!entity) return flow.instructions;
-  const fields = entity.fields.map((field) => `- ${field.title} (\`${field.field}\`)`).join('\n');
+  const fields = flowDatasetFields(entity, resolveFlowBinds(data))
+    .map((field) => `- \`${field.key}\``)
+    .join('\n');
   return [
     `# ${flow.title}`,
     '',
     data.description || entity.description,
     '',
-    `Сущность: ${entity.title}.`,
+    `Сущность: \`${entity.key}\`.`,
     `Идентификатор: \`${entity.id.field}\`.`,
     `Источник: ${entity.sources.map((item) => `${item.source} ${item.kind}`).join(', ')}.`,
+    data.binds.length > 0
+      ? `Привязка: ${data.binds
+          .map((bind) => `${bind.source} ${bind.kind} по полю ${bind.match.field}`)
+          .join('; ')}.`
+      : '',
     data.filter
       ? 'Набор ограничен фильтром слоя данных.'
       : 'В набор входят все локальные записи источника.',

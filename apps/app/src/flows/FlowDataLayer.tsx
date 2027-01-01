@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Flow, Person } from '@tacker/shared';
+import { flowDatasetFields, resolveFlowBinds, type Flow, type Person } from '@tacker/shared';
 import {
   Alert,
   EmptyState,
@@ -27,7 +27,7 @@ const PAGE_SIZE = 50;
 export function FlowDataLayer({ flow }: { flow: Flow }) {
   const { t } = useTranslation();
   const data = flow.settings.data;
-  const { dataset, issuesById, loading } = useFlowDataset(flow);
+  const { dataset, issuesById, mergeRequestsById, pipelinesById, loading } = useFlowDataset(flow);
   const people = usePeopleDirectory();
   const directory = people.data?.byIdentity ?? new Map<string, Person>();
   const peopleList = people.data?.people ?? [];
@@ -59,6 +59,7 @@ export function FlowDataLayer({ flow }: { flow: Flow }) {
   }
 
   const entity = data.entity;
+  const columns = flowDatasetFields(entity, resolveFlowBinds(data));
   const gapMessage =
     dataset.gap === 'source_missing'
       ? t('flow.dataSourceMissing')
@@ -68,13 +69,16 @@ export function FlowDataLayer({ flow }: { flow: Flow }) {
           ? t('flow.dataUnsupportedSource')
           : dataset.gap === 'invalid_filter'
             ? t('flow.dataInvalidFilter')
-            : null;
+            : dataset.incomplete
+              ? t('flow.dataGitLabIncomplete')
+              : null;
 
   return (
     <Stack gap={6} className={styles.layer}>
       <Stack gap={2}>
-        <Text weight="medium">{entity.title}</Text>
-        <Text tone="muted">{data.description || entity.description}</Text>
+        {data.description || entity.description ? (
+          <Text tone="muted">{data.description || entity.description}</Text>
+        ) : null}
         {records.length > 0 ? (
           <Text tone="muted" size="sm">
             {t('flow.dataSetCount', { count: records.length })}
@@ -98,7 +102,7 @@ export function FlowDataLayer({ flow }: { flow: Flow }) {
                 <TableRow>
                   <TableHeader>{t('flow.dataColumnId')}</TableHeader>
                   <TableHeader>{t('flow.dataColumnConnections')}</TableHeader>
-                  {entity.fields.map((field) => (
+                  {columns.map((field) => (
                     <TableHeader key={field.key}>{field.title}</TableHeader>
                   ))}
                 </TableRow>
@@ -115,12 +119,16 @@ export function FlowDataLayer({ flow }: { flow: Flow }) {
                             className={styles.connection}
                           >
                             <SourceIcon kind={connection.source} size="sm" />
-                            {formatFlowConnection(connection, issuesById.get(connection.id))}
+                            {formatFlowConnection(connection, {
+                              issue: issuesById.get(connection.id),
+                              mergeRequest: mergeRequestsById.get(connection.id),
+                              pipeline: pipelinesById.get(connection.id),
+                            })}
                           </span>
                         ))}
                       </span>
                     </TableCell>
-                    {entity.fields.map((field) => (
+                    {columns.map((field) => (
                       <TableCell key={field.key} muted={record.fields[field.key] == null}>
                         <FlowFieldValue
                           field={field}

@@ -140,6 +140,13 @@ function isCurrentUserRef(value: unknown): value is FlowFilterCurrentUser {
 
 function readPath(record: Record<string, unknown>, field: string): unknown {
   return field.split('.').reduce<unknown>((value, part) => {
+    if (Array.isArray(value)) {
+      return value.flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const next = (item as Record<string, unknown>)[part];
+        return next === undefined ? [] : [next];
+      });
+    }
     if (!value || typeof value !== 'object') return undefined;
     return (value as Record<string, unknown>)[part];
   }, record);

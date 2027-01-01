@@ -148,7 +148,9 @@ export function peopleFromFlowFieldValue(
   people: Person[],
 ): Person[] {
   const connectionId = connectionIdFor(record, source);
-  const items = Array.isArray(value) ? value : [value];
+  const items = (Array.isArray(value) ? value : [value]).flatMap((item) =>
+    Array.isArray(item) ? item : [item],
+  );
   const found = items.flatMap((item) =>
     peopleFromItem(item, source, connectionId, directory, people),
   );

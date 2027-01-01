@@ -19,6 +19,7 @@ import {
   type CreateConversationBody,
 } from '@tacker/shared';
 import { ApiError, apiEventStream, apiRequest } from '../api/client';
+import { readFlowAgentWorkspace } from '../flows/readFlowAgentWorkspace.js';
 import { flowQueryKey } from '../flows/useFlows';
 
 export const agentsQueryKey = ['agents'] as const;
@@ -185,13 +186,14 @@ export function useAgentChat(flowId: string | undefined) {
       requestIdRef.current = requestId;
       setLive({ thinking: '', text: '', status: 'thinking' });
       const result: { done: AgentChatResponse | null } = { done: null };
+      const workspace = body.workspace ?? (await readFlowAgentWorkspace());
       await apiEventStream(
         ApiRoutes.agent.chat,
         AgentChatStreamEvent,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ...body, requestId }),
+          body: JSON.stringify({ ...body, requestId, workspace }),
           signal: controller.signal,
         },
         (event) => {

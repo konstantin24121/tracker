@@ -550,8 +550,10 @@ export const dictionaryEn = {
   'flow.dataSnapshotEmpty':
     'Jira is connected, but the local snapshot has no issues yet. Sync the flow.',
   'flow.dataUnsupportedSource':
-    'This entity uses a source that the first data layer cannot assemble yet.',
+    'This entity uses a source that the data layer cannot assemble yet.',
   'flow.dataInvalidFilter': 'The data filter is invalid, so the dataset cannot be assembled.',
+  'flow.dataGitLabIncomplete':
+    'GitLab merge requests are not in the local snapshot yet. Sync the flow to bind them.',
   'flow.dataSetFilteredEmptyDescription':
     'The entity is declared, but no local records match the current filter.',
   'flow.dataColumnId': 'ID',

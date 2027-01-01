@@ -1,21 +1,39 @@
 import {
   evaluateFlowFilter,
   FLOW_SOURCE_FIELDS,
+  flowDatasetFields,
+  resolveFlowBinds,
   FlowFilter,
   type FlowDataSettings,
   type FlowDataset,
   type FlowEntity,
+  type FlowEntityBind,
   type FlowEntityConnection,
   type FlowEntityRecord,
   type FlowFilterCurrentUserValue,
+  type GitLabMergeRequest,
+  type GitLabPipeline,
   type JiraIssue,
 } from '@tacker/shared';
-import type { StoredJiraIssue } from '../storage/localDb';
+import type {
+  StoredGitLabMergeRequest,
+  StoredGitLabPipeline,
+  StoredJiraIssue,
+} from '../storage/localDb';
+import { buildFlowBindIndex, type FlowBindIndex } from './flowBindIndex.js';
 
 export interface FlowLocalSnapshot {
   jiraIssues: StoredJiraIssue[];
   jiraConnected: boolean;
+  mergeRequests: StoredGitLabMergeRequest[];
+  pipelines: StoredGitLabPipeline[];
+  gitlabConnected: boolean;
   currentUser: FlowFilterCurrentUserValue | null;
+}
+
+interface BoundRecord {
+  connection: FlowEntityConnection;
+  record: Record<string, unknown>;
 }
 
 function sourceKey(source: string, kind: string): string {
@@ -24,6 +42,13 @@ function sourceKey(source: string, kind: string): string {
 
 function readPath(record: Record<string, unknown>, field: string): unknown {
   return field.split('.').reduce<unknown>((value, part) => {
+    if (Array.isArray(value)) {
+      return value.flatMap((item) => {
+        if (!item || typeof item !== 'object') return [];
+        const next = (item as Record<string, unknown>)[part];
+        return next === undefined ? [] : [next];
+      });
+    }
     if (!value || typeof value !== 'object') return undefined;
     return (value as Record<string, unknown>)[part];
   }, record);
@@ -45,6 +70,14 @@ function issueRecord(issue: StoredJiraIssue): Record<string, unknown> {
   return issue as unknown as Record<string, unknown>;
 }
 
+function mergeRequestRecord(mergeRequest: StoredGitLabMergeRequest): Record<string, unknown> {
+  return mergeRequest as unknown as Record<string, unknown>;
+}
+
+function pipelineRecord(pipeline: StoredGitLabPipeline): Record<string, unknown> {
+  return pipeline as unknown as Record<string, unknown>;
+}
+
 function entityIdFromIssue(entity: FlowEntity, issue: StoredJiraIssue): string {
   const raw = readPath(issueRecord(issue), entity.id.field);
   if (typeof raw === 'string' && raw.trim()) return raw.trim();
@@ -52,16 +85,14 @@ function entityIdFromIssue(entity: FlowEntity, issue: StoredJiraIssue): string {
   return issue.key || issue.id;
 }
 
-function fieldsFromIssue(entity: FlowEntity, issue: StoredJiraIssue): Record<string, unknown> {
-  const fields: Record<string, unknown> = {};
-  for (const field of entity.fields) {
-    if (field.source !== 'jira' || field.kind !== 'issue') {
-      fields[field.key] = null;
-      continue;
-    }
-    fields[field.key] = readPath(issueRecord(issue), field.field) ?? null;
+function fieldValues(records: Record<string, unknown>[], field: string): unknown {
+  const values = records.map((record) => readPath(record, field) ?? null);
+  if (values.length === 0) return null;
+  if (values.length === 1) return values[0];
+  if (values.every((value) => value == null || Array.isArray(value))) {
+    return values.flatMap((value) => (Array.isArray(value) ? value : []));
   }
-  return fields;
+  return values;
 }
 
 function connectionFromIssue(issue: StoredJiraIssue): FlowEntityConnection {
@@ -70,6 +101,26 @@ function connectionFromIssue(issue: StoredJiraIssue): FlowEntityConnection {
     source: 'jira',
     kind: 'issue',
     connectionId: issue.connectionId,
+  };
+}
+
+function connectionFromMergeRequest(mergeRequest: StoredGitLabMergeRequest): FlowEntityConnection {
+  return {
+    id: mergeRequest.id,
+    source: 'gitlab',
+    kind: 'merge_request',
+    connectionId: mergeRequest.connectionId,
+    projectId: mergeRequest.projectId,
+  };
+}
+
+function connectionFromPipeline(pipeline: StoredGitLabPipeline): FlowEntityConnection {
+  return {
+    id: pipeline.id,
+    source: 'gitlab',
+    kind: 'pipeline',
+    connectionId: pipeline.connectionId,
+    projectId: pipeline.projectId,
   };
 }
 
@@ -83,16 +134,85 @@ function assembleJiraTasks(entity: FlowEntity, issues: StoredJiraIssue[]): FlowE
       return {
         id,
         connections: [connectionFromIssue(issue)],
-        fields: fieldsFromIssue(entity, issue),
+        fields: {},
       };
     })
     .sort((left, right) => left.id.localeCompare(right.id));
+}
+
+function bindRecords(
+  record: FlowEntityRecord,
+  binds: FlowEntityBind[],
+  index: FlowBindIndex,
+): BoundRecord[] {
+  const bound: BoundRecord[] = [];
+  for (const bind of binds) {
+    if (bind.source === 'gitlab' && bind.kind === 'merge_request') {
+      for (const mergeRequest of index.mergeRequestsFor(bind, record.id)) {
+        bound.push({
+          connection: connectionFromMergeRequest(mergeRequest),
+          record: mergeRequestRecord(mergeRequest),
+        });
+      }
+    }
+  }
+  const mergeRequests = bound
+    .filter((item) => item.connection.kind === 'merge_request')
+    .map((item) => item.record as unknown as StoredGitLabMergeRequest);
+  for (const pipeline of index.latestPipelinesFor(mergeRequests)) {
+    bound.push({
+      connection: connectionFromPipeline(pipeline),
+      record: pipelineRecord(pipeline),
+    });
+  }
+  return bound;
+}
+
+function fieldsFromBound(
+  entity: FlowEntity,
+  binds: FlowEntityBind[],
+  issue: StoredJiraIssue | undefined,
+  bound: BoundRecord[],
+): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  for (const field of flowDatasetFields(entity, binds)) {
+    if (field.source === 'jira' && field.kind === 'issue') {
+      fields[field.key] = issue ? (readPath(issueRecord(issue), field.field) ?? null) : null;
+      continue;
+    }
+    const records = bound
+      .filter((item) => item.connection.source === field.source && item.connection.kind === field.kind)
+      .map((item) => item.record);
+    fields[field.key] = fieldValues(records, field.field);
+  }
+  return fields;
 }
 
 function supportsSource(entity: FlowEntity): boolean {
   return entity.sources.every((item) =>
     Boolean(FLOW_SOURCE_FIELDS[sourceKey(item.source, item.kind)]),
   );
+}
+
+function filterSource(
+  issue: StoredJiraIssue | undefined,
+  bound: BoundRecord[],
+): Record<string, unknown> {
+  const mergeRequests = bound
+    .filter((item) => item.connection.kind === 'merge_request')
+    .map((item) => item.record);
+  const pipelines = bound
+    .filter((item) => item.connection.kind === 'pipeline')
+    .map((item) => item.record);
+  return {
+    ...(issue ? issueRecord(issue) : {}),
+    merge_request: mergeRequests,
+    pipeline: pipelines,
+    title: mergeRequests.map((item) => item.title),
+    state: mergeRequests.map((item) => item.state),
+    sourceBranch: mergeRequests.map((item) => item.sourceBranch),
+    iid: mergeRequests.map((item) => item.iid),
+  };
 }
 
 /** Собирает массив сущностей по слою данных и локальному снимку браузера. */
@@ -129,22 +249,42 @@ export function assembleFlowDataset(
     return { records: [], incomplete: true, gap: 'invalid_filter' };
   }
 
+  const binds = resolveFlowBinds(data);
+  const needsGitLab = binds.some((bind) => bind.source === 'gitlab');
   const assembled = assembleJiraTasks(entity, snapshot.jiraIssues);
+  const bindIndex = buildFlowBindIndex(
+    binds,
+    assembled.map((record) => record.id),
+    snapshot,
+  );
   const issuesById = new Map(snapshot.jiraIssues.map((issue) => [issue.id, issue]));
-  const records = assembled.filter((record) => {
-    const issue = record.connections
-      .map((connection) => issuesById.get(connection.id))
-      .find((item) => item != null);
-    return evaluateFlowFilter(parsedFilter.data, {
-      fields: record.fields,
-      source: (issue ?? {}) as Record<string, unknown>,
-      currentUser: snapshot.currentUser,
-    });
-  });
+  const records = assembled
+    .map((record) => {
+      const issue = record.connections
+        .map((connection) => issuesById.get(connection.id))
+        .find((item) => item != null);
+      const bound = bindRecords(record, binds, bindIndex);
+      return {
+        record: {
+          id: record.id,
+          connections: [...record.connections, ...bound.map((item) => item.connection)],
+          fields: fieldsFromBound(entity, binds, issue, bound),
+        } satisfies FlowEntityRecord,
+        source: filterSource(issue, bound),
+      };
+    })
+    .filter((item) =>
+      evaluateFlowFilter(parsedFilter.data, {
+        fields: item.record.fields,
+        source: item.source,
+        currentUser: snapshot.currentUser,
+      }),
+    )
+    .map((item) => item.record);
 
   return {
     records,
-    incomplete: false,
+    incomplete: needsGitLab && (!snapshot.gitlabConnected || snapshot.mergeRequests.length === 0),
     gap: null,
   };
 }
@@ -166,9 +306,22 @@ export function formatFlowFieldValue(value: unknown): string {
   return JSON.stringify(displayed);
 }
 
-export function formatFlowConnection(connection: FlowEntityConnection, issue?: JiraIssue): string {
+export function formatFlowConnection(
+  connection: FlowEntityConnection,
+  records?: {
+    issue?: JiraIssue;
+    mergeRequest?: GitLabMergeRequest;
+    pipeline?: GitLabPipeline;
+  },
+): string {
   if (connection.source === 'jira' && connection.kind === 'issue') {
-    return issue?.key ?? connection.id;
+    return records?.issue?.key ?? connection.id;
+  }
+  if (connection.source === 'gitlab' && connection.kind === 'merge_request') {
+    return records?.mergeRequest ? `!${records.mergeRequest.iid}` : connection.id;
+  }
+  if (connection.source === 'gitlab' && connection.kind === 'pipeline') {
+    return records?.pipeline?.status ?? connection.id;
   }
   return `${connection.source}:${connection.kind}:${connection.id}`;
 }
