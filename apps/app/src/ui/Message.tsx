@@ -24,6 +24,7 @@ export function Message({
   role,
   thinking,
   thinkingLabel,
+  thinkingLabels,
   pending,
   canceled,
   canceledLabel,
@@ -32,6 +33,7 @@ export function Message({
   role: 'user' | 'assistant';
   thinking?: string | null;
   thinkingLabel?: string;
+  thinkingLabels?: string[];
   pending?: boolean;
   canceled?: boolean;
   canceledLabel?: string;
@@ -46,6 +48,7 @@ export function Message({
           {role === 'assistant' && (pending || thinking || thinkingLabel) ? (
             <ChatThink
               label={thinkingLabel ?? ''}
+              labels={thinkingLabels}
               pending={pending}
               children={pending ? null : thinking}
             />

@@ -90,3 +90,25 @@ export const AgentChatResponse = z.object({
   flow: Flow,
 });
 export type AgentChatResponse = z.infer<typeof AgentChatResponse>;
+
+export const AgentTranscribeMimeType = z.enum([
+  'audio/wav',
+  'audio/webm',
+  'audio/ogg',
+  'audio/mpeg',
+  'audio/mp4',
+]);
+export type AgentTranscribeMimeType = z.infer<typeof AgentTranscribeMimeType>;
+
+export const AgentTranscribeBody = z.object({
+  connectionId: z.string().min(1),
+  model: z.string().min(1),
+  mimeType: AgentTranscribeMimeType,
+  audioBase64: z.string().min(1).max(1_400_000),
+});
+export type AgentTranscribeBody = z.infer<typeof AgentTranscribeBody>;
+
+export const AgentTranscribeResponse = z.object({
+  text: z.string(),
+});
+export type AgentTranscribeResponse = z.infer<typeof AgentTranscribeResponse>;

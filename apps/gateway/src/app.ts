@@ -17,7 +17,7 @@ function upstreams(config: GatewayConfig) {
 }
 
 export async function buildApp(config: GatewayConfig) {
-  const app = Fastify({ logger: loggerOptions('gateway'), trustProxy: true });
+  const app = Fastify({ logger: loggerOptions('gateway'), trustProxy: true, bodyLimit: 1_500_000 });
 
   await app.register(cookie);
   app.decorateRequest('identity', null);

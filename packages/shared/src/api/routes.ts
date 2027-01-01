@@ -56,6 +56,7 @@ export const ApiRoutes = {
     conversation: (id: string) => `/api/agent/conversations/${id}`,
     chat: '/api/agent/chat',
     cancelChat: '/api/agent/chat/cancel',
+    transcribe: '/api/agent/transcribe',
   },
   flows: {
     list: '/api/flows',

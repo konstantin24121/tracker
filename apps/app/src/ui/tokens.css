@@ -186,6 +186,7 @@
   --duration-normal: 180ms;
   --duration-sidebar: 280ms;
   --duration-spin: 800ms;
+  --duration-think-phrase: 2400ms;
   --ease-standard: ease;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-linear: linear;

@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { dictationTarget } from '../agents/transcription';
+import { thinkingPhrases } from '../locale/thinkingPhrases.js';
+import { useAgentsCatalog } from '../agents/useAgents';
 import { WorkItemCard, workItemCardDefaultConfig, type UserComponentConfig } from '../ux';
 import {
   Accordion,
@@ -151,6 +154,7 @@ function Control({ label, children }: { label: string; children: ReactNode }) {
 
 export function DevPage() {
   const { t } = useTranslation();
+  const catalog = useAgentsCatalog();
   const [section, setSection] = useState<SectionId>('tokens');
 
   const [buttonVariant, setButtonVariant] = useState<
@@ -938,7 +942,11 @@ export function DevPage() {
                 <section className={styles.section}>
                   <Playground title="Message / Think / Composer">
                     <div className={styles.stackPreview}>
-                      <ChatThink label={t('flow.thinking')} pending />
+                      <ChatThink
+                        label={t('flow.thinking')}
+                        labels={thinkingPhrases(t)}
+                        pending
+                      />
                       <MessageThread>
                         <Message role="user">Show my open Jira tasks as a board.</Message>
                         <Message role="user" canceled canceledLabel={t('flow.canceled')}>
@@ -957,6 +965,12 @@ export function DevPage() {
                       <Composer
                         placeholder={t('flow.composerPlaceholder')}
                         usage={t('flow.usageTokens', { count: 1240 })}
+                        dictation={dictationTarget(
+                          catalog.data?.items ?? [],
+                          catalog.data?.items.find((item) => item.connection?.status === 'active')
+                            ?.connection?.id ?? null,
+                          null,
+                        )}
                       />
                     </div>
                   </Playground>

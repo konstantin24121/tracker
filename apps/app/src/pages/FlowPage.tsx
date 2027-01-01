@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router';
 import type { AgentKind, ConversationMessage, ConversationUsage } from '@tacker/shared';
 import { ApiError } from '../api/client';
 import { readStoredAgentModel, writeStoredAgentModel } from '../agents/modelStorage';
+import { dictationTarget } from '../agents/transcription';
+import { thinkingPhrases } from '../locale/thinkingPhrases.js';
 import {
   isChatAbortError,
   useAgentChat,
@@ -709,7 +711,12 @@ export function FlowPage() {
                       </Message>
                     ) : null}
                     {chat.isPending ? (
-                      <Message role="assistant" pending thinkingLabel={t('flow.thinking')} />
+                      <Message
+                        role="assistant"
+                        pending
+                        thinkingLabel={t('flow.thinking')}
+                        thinkingLabels={thinkingPhrases(t)}
+                      />
                     ) : null}
                     {localError && !chat.isPending ? (
                       <Alert tone="danger">{localError}</Alert>
@@ -739,6 +746,11 @@ export function FlowPage() {
                   placeholder={t('flow.composerPlaceholder')}
                   disabled={busy}
                   pending={chat.isPending}
+                  dictation={dictationTarget(
+                    catalog.data?.items ?? [],
+                    activeConnectionId,
+                    activeModel,
+                  )}
                   onStop={() => {
                     setStoppedText(chat.variables?.content ?? null);
                     chat.abort();

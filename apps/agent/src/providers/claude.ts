@@ -25,6 +25,14 @@ const MessageResponse = z.object({
 
 async function readErrorDetail(response: Response): Promise<string> {
   const text = await response.text().catch(() => '');
+  try {
+    const payload = JSON.parse(text) as { error?: { message?: unknown } };
+    if (typeof payload.error?.message === 'string' && payload.error.message.trim()) {
+      return payload.error.message.trim();
+    }
+  } catch {
+    // keep the raw provider text
+  }
   return text.slice(0, 800);
 }
 
@@ -93,6 +101,60 @@ function toClaudeContent(turn: ChatTurn): string | Array<Record<string, string>>
     return blocks;
   }
   return turn.content;
+}
+
+const TRANSCRIBE_PROMPT =
+  'Transcribe the speech exactly. Keep the original language, including mixed Russian and English. Return only the spoken words. If there is no speech, return an empty string.';
+
+export async function transcribeClaude(input: {
+  baseUrl: string;
+  apiToken: string;
+  model: string;
+  mimeType: string;
+  audio: Buffer;
+}): Promise<string> {
+  const response = await providerFetch(joinUrl(input.baseUrl, '/v1/messages'), {
+    method: 'POST',
+    headers: headers(input.apiToken),
+    timeoutMs: 60_000,
+    body: JSON.stringify({
+      model: input.model,
+      max_tokens: 1024,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: TRANSCRIBE_PROMPT },
+            {
+              type: 'audio',
+              source: {
+                type: 'base64',
+                media_type: input.mimeType,
+                data: input.audio.toString('base64'),
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'Claude отклонил API-токен');
+  }
+  if (!response.ok) {
+    const detail = await readErrorDetail(response);
+    throw new ProviderError(
+      response.status,
+      detail.trim() || 'Claude не смог расшифровать запись',
+    );
+  }
+  const parsed = MessageResponse.safeParse(await readJson(response));
+  if (!parsed.success) throw new ProviderError(502, 'Claude вернул неожиданный ответ расшифровки');
+  return parsed.data.content
+    .filter((block) => block.type === 'text' && block.text)
+    .map((block) => block.text ?? '')
+    .join('')
+    .trim();
 }
 
 export async function chatClaude(input: {

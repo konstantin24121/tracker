@@ -6,6 +6,11 @@
   flex: var(--flex-none);
 }
 
+.error {
+  margin: var(--space-0);
+  padding: var(--space-0) var(--space-2);
+}
+
 .box {
   display: flex;
   align-items: center;

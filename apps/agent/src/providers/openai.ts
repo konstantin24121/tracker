@@ -49,6 +49,22 @@ function isOpenAiChatModel(id: string): boolean {
   return /^(gpt-|o[1-9]|chatgpt-|ft:gpt)/.test(value) || value.includes('gpt');
 }
 
+export async function resolveOpenAiTranscribeModel(
+  baseUrl: string,
+  apiToken: string,
+): Promise<string> {
+  const response = await providerFetch(joinUrl(baseUrl, '/models'), {
+    headers: headers(apiToken),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'OpenAI отклонил API-токен');
+  }
+  if (!response.ok) return 'whisper-1';
+  const parsed = OpenAiModelsResponse.safeParse(await readJson(response));
+  if (!parsed.success) return 'whisper-1';
+  return parsed.data.data.find((item) => /whisper|transcribe/i.test(item.id))?.id ?? 'whisper-1';
+}
+
 export async function listOpenAiModels(
   baseUrl: string,
   apiToken: string,
@@ -146,4 +162,119 @@ export async function chatOpenAi(input: {
     thinkingDurationMs: Date.now() - started,
     usage: readProviderUsage(response.headers, payload),
   };
+}
+
+const TRANSCRIBE_PROMPT =
+  'Transcribe the speech exactly. Keep the original language, including mixed Russian and English. Return only the spoken words. If there is no speech, return an empty string.';
+
+const TRANSCRIBE_FILENAMES: Record<string, string> = {
+  'audio/wav': 'audio.wav',
+  'audio/webm': 'audio.webm',
+  'audio/ogg': 'audio.ogg',
+  'audio/mpeg': 'audio.mp3',
+  'audio/mp4': 'audio.mp4',
+};
+
+async function readOpenAiError(response: Response): Promise<string> {
+  const payload = await readJson(response);
+  if (payload && typeof payload === 'object' && 'error' in payload) {
+    const error = (payload as { error?: { message?: unknown } }).error;
+    if (typeof error?.message === 'string' && error.message.trim()) return error.message.trim();
+  }
+  return 'OpenAI не смог расшифровать запись';
+}
+
+function audioFormat(mimeType: string): 'wav' | 'mp3' {
+  return mimeType === 'audio/mpeg' ? 'mp3' : 'wav';
+}
+
+export async function transcribeOpenAi(input: {
+  baseUrl: string;
+  apiToken: string;
+  model: string;
+  mimeType: string;
+  audio: Buffer;
+}): Promise<string> {
+  if (/whisper|transcribe/i.test(input.model)) {
+    return transcribeOpenAiFile(input);
+  }
+  try {
+    return await transcribeOpenAiChat(input);
+  } catch (error) {
+    if (error instanceof ProviderError && error.status === 400) {
+      return transcribeOpenAiFile(input);
+    }
+    throw error;
+  }
+}
+
+async function transcribeOpenAiChat(input: {
+  baseUrl: string;
+  apiToken: string;
+  model: string;
+  mimeType: string;
+  audio: Buffer;
+}): Promise<string> {
+  const response = await providerFetch(joinUrl(input.baseUrl, '/chat/completions'), {
+    method: 'POST',
+    headers: headers(input.apiToken),
+    timeoutMs: 60_000,
+    body: JSON.stringify({
+      model: input.model,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: TRANSCRIBE_PROMPT },
+            {
+              type: 'input_audio',
+              input_audio: {
+                data: input.audio.toString('base64'),
+                format: audioFormat(input.mimeType),
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'OpenAI отклонил API-токен');
+  }
+  if (!response.ok) {
+    throw new ProviderError(response.status, await readOpenAiError(response));
+  }
+  const parsed = ChatResponse.safeParse(await readJson(response));
+  return (parsed.success ? parsed.data.choices[0]?.message.content : '')?.trim() ?? '';
+}
+
+async function transcribeOpenAiFile(input: {
+  baseUrl: string;
+  apiToken: string;
+  model: string;
+  mimeType: string;
+  audio: Buffer;
+}): Promise<string> {
+  const body = new FormData();
+  body.append(
+    'file',
+    new Blob([new Uint8Array(input.audio)], { type: input.mimeType }),
+    TRANSCRIBE_FILENAMES[input.mimeType] ?? 'audio.wav',
+  );
+  body.append('model', input.model);
+  const response = await providerFetch(joinUrl(input.baseUrl, '/audio/transcriptions'), {
+    method: 'POST',
+    headers: { authorization: `Bearer ${input.apiToken}` },
+    body,
+    timeoutMs: 60_000,
+  });
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'OpenAI отклонил API-токен');
+  }
+  if (!response.ok) {
+    throw new ProviderError(response.status, await readOpenAiError(response));
+  }
+  const parsed = z.object({ text: z.string() }).safeParse(await readJson(response));
+  if (!parsed.success) throw new ProviderError(502, 'OpenAI вернул неожиданный ответ расшифровки');
+  return parsed.data.text.trim();
 }

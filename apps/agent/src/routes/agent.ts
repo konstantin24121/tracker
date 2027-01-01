@@ -4,6 +4,7 @@ import {
   AgentChatBody,
   AgentChatCancelBody,
   AgentKind,
+  AgentTranscribeBody,
   ConnectAgentTokenBody,
   CreateConversationBody,
   type AgentCatalogItem,
@@ -36,6 +37,8 @@ import {
   ProviderError,
 } from '../providers/errors.js';
 import { normalizeOpenAiBaseUrl } from '../providers/http.js';
+import { transcribeClaude } from '../providers/claude.js';
+import { resolveOpenAiTranscribeModel, transcribeOpenAi } from '../providers/openai.js';
 
 const KindParams = z.object({ kind: AgentKind });
 const ConnectionParams = z.object({ id: z.string() });
@@ -407,5 +410,105 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     const body = AgentChatCancelBody.parse(request.body);
     cancelChatRequest(body.requestId);
     return { ok: true as const };
+  });
+
+  app.post('/agent/transcribe', async (request, reply) => {
+    const identity = requireIdentity(request, reply);
+    if (!identity) return;
+    const body = AgentTranscribeBody.parse(request.body);
+
+    const owned = await connections.findOwned(body.connectionId, identity.userId);
+    if (!owned || owned.status !== 'active') {
+      return sendError(reply, 409, 'AGENT_NOT_CONNECTED', 'Сначала подключите агента');
+    }
+
+    const stored = await credentials.read(owned._id);
+    if (!stored) {
+      await connections.markInvalid(owned._id);
+      return sendError(reply, 409, 'CONNECTION_INVALID', 'Подключение агента нужно обновить');
+    }
+
+    let audio: Buffer;
+    try {
+      audio = Buffer.from(body.audioBase64, 'base64');
+    } catch {
+      return sendError(reply, 400, 'VALIDATION_FAILED', 'Некорректная аудиозапись');
+    }
+    if (audio.length === 0) {
+      return sendError(reply, 400, 'VALIDATION_FAILED', 'Пустая аудиозапись');
+    }
+
+    const selectedModel = body.model || owned.model || defaultModel(owned.kind, config);
+    if (!selectedModel) {
+      return sendError(reply, 400, 'VALIDATION_FAILED', 'Выберите модель для диктовки');
+    }
+
+    const targets =
+      owned.kind === 'cursor'
+        ? (await connections.listByOwner(identity.userId))
+            .filter((doc) => doc.status === 'active' && (doc.kind === 'openai' || doc.kind === 'claude'))
+            .sort((left, right) => (left.kind === 'openai' ? -1 : right.kind === 'openai' ? 1 : 0))
+        : [owned];
+    if (targets.length === 0) {
+      return sendError(
+        reply,
+        409,
+        'AGENT_NOT_CONNECTED',
+        'API Cursor не принимает аудио. Для диктовки подключите OpenAI или Claude',
+      );
+    }
+
+    let firstError: unknown;
+    for (const target of targets) {
+      const targetStored =
+        target._id.equals(owned._id) ? stored : await credentials.read(target._id);
+      if (!targetStored) {
+        await connections.markInvalid(target._id);
+        continue;
+      }
+      let model: string | null = null;
+      try {
+        model =
+          target.kind === 'openai' && owned.kind === 'cursor'
+            ? await resolveOpenAiTranscribeModel(target.baseUrl, targetStored.apiToken)
+            : target._id.equals(owned._id)
+              ? selectedModel
+              : (target.model ?? defaultModel(target.kind, config));
+        if (!model) continue;
+        const input = {
+          baseUrl: target.baseUrl,
+          apiToken: targetStored.apiToken,
+          model,
+          mimeType: body.mimeType,
+          audio,
+        };
+        const text =
+          target.kind === 'claude' ? await transcribeClaude(input) : await transcribeOpenAi(input);
+        return { text };
+      } catch (error) {
+        firstError ??= error;
+        if (isInvalidCredentials(error)) {
+          await connections.markInvalid(target._id);
+        }
+        request.log.error(
+          {
+            err: error,
+            kind: target.kind,
+            model,
+            status: error instanceof ProviderError ? error.status : undefined,
+          },
+          'Ошибка расшифровки речи',
+        );
+      }
+    }
+
+    if (isInvalidCredentials(firstError)) {
+      return sendError(reply, 401, 'INVALID_CREDENTIALS', 'Провайдер отклонил API-токен');
+    }
+    const message =
+      firstError instanceof ProviderError ? firstError.message : 'Не удалось расшифровать запись';
+    const status =
+      firstError instanceof ProviderError && firstError.status < 500 ? firstError.status : 502;
+    return sendError(reply, status, 'PROVIDER_ERROR', message);
   });
 }

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { cx } from './cx';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
+import { Text } from './Text';
 import { useSpeechDictation } from './useSpeechDictation';
 import styles from './Composer.module.css';
 
@@ -44,6 +45,7 @@ export function Composer({
   model,
   usage,
   pending,
+  dictation,
   onSubmit,
   onStop,
 }: {
@@ -53,6 +55,7 @@ export function Composer({
   model?: ReactNode;
   usage?: string | null;
   pending?: boolean;
+  dictation?: { connectionId: string; model: string } | null;
   onSubmit?: (value: string) => void;
   onStop?: () => void;
 }) {
@@ -62,10 +65,12 @@ export function Composer({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const inlineWidthRef = useRef(0);
-  const dictation = useSpeechDictation({
+  const speech = useSpeechDictation({
     value,
     onChange: setValue,
     disabled,
+    connectionId: dictation?.connectionId,
+    model: dictation?.model,
   });
 
   const resize = () => {
@@ -112,7 +117,7 @@ export function Composer({
   const submit = () => {
     const next = value.trim();
     if (!next || disabled || pending) return;
-    dictation.stop();
+    speech.stop(false);
     onSubmit?.(next);
     setValue('');
   };
@@ -129,6 +134,19 @@ export function Composer({
     }
   };
 
+  const dictationError =
+    speech.error === 'denied'
+      ? t('flow.dictationDenied')
+      : speech.detail
+        ? speech.detail
+        : speech.error === 'needConnect'
+          ? t('flow.dictationNeedAgent')
+          : speech.error === 'noCredits'
+            ? t('flow.dictationNoCredits')
+            : speech.error === 'failed'
+              ? t('flow.dictationFailed')
+              : null;
+
   return (
     <form className={styles.wrap} onSubmit={onForm}>
       <div ref={boxRef} className={cx(styles.box, stacked && styles.stacked)}>
@@ -137,31 +155,23 @@ export function Composer({
           className={styles.input}
           rows={1}
           value={value}
-          placeholder={
-            dictation.listening
-              ? t('flow.listening')
-              : dictation.error === 'denied'
-                ? t('flow.dictationDenied')
-                : dictation.error === 'failed'
-                  ? t('flow.dictationFailed')
-                  : placeholder
-          }
+          placeholder={speech.listening ? t('flow.listening') : placeholder}
           disabled={disabled}
           onChange={(event) => {
-            dictation.stop();
+            speech.stop(false);
             setValue(event.target.value);
           }}
           onKeyDown={onKeyDown}
         />
         <div className={styles.trailing}>
           {usage ? <span className={styles.usage}>{usage}</span> : null}
-          {dictation.supported ? (
+          {speech.supported && dictation ? (
             <IconButton
-              label={dictation.listening ? t('flow.stopDictation') : t('flow.startDictation')}
+              label={speech.listening ? t('flow.stopDictation') : t('flow.startDictation')}
               size="sm"
-              className={cx(styles.mic, dictation.listening && styles.micLive)}
+              className={cx(styles.mic, speech.listening && styles.micLive)}
               disabled={disabled}
-              onClick={dictation.toggle}
+              onClick={speech.toggle}
             >
               <Icon name="mic" size="md" />
             </IconButton>
@@ -190,6 +200,11 @@ export function Composer({
           )}
         </div>
       </div>
+      {dictationError ? (
+        <Text size="xs" tone="danger" className={styles.error}>
+          {dictationError}
+        </Text>
+      ) : null}
       {agent || model ? (
         <div className={styles.meta}>
           {agent}

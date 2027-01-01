@@ -9,7 +9,7 @@ import { AgentCredentialsRepository } from './credentials/repository.js';
 import { agentRoutes } from './routes/agent.js';
 
 export async function buildApp(config: AgentConfig, db: Db) {
-  const app = Fastify({ logger: loggerOptions('agent'), trustProxy: true });
+  const app = Fastify({ logger: loggerOptions('agent'), trustProxy: true, bodyLimit: 1_500_000 });
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof ZodError) {
