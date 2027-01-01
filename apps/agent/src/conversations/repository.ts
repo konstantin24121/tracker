@@ -6,6 +6,7 @@ import type {
   ConversationMessage,
   ConversationRole,
   ConversationUsage,
+  FlowDraft,
 } from '@tacker/shared';
 
 interface ConversationMessageDoc {
@@ -16,6 +17,7 @@ interface ConversationMessageDoc {
   thinkingSignature: string | null;
   thinkingDurationMs: number | null;
   canceled?: boolean;
+  draft?: FlowDraft | null;
   createdAt: Date;
 }
 
@@ -164,6 +166,7 @@ export function toConversationDto(doc: ConversationDoc): Conversation {
       thinking: message.thinking ?? null,
       thinkingDurationMs: message.thinkingDurationMs ?? null,
       canceled: message.canceled ?? false,
+      draft: message.draft ?? null,
       createdAt: message.createdAt.toISOString(),
     })),
   };
@@ -177,6 +180,7 @@ export function newMessage(
     thinkingSignature?: string | null;
     thinkingDurationMs?: number | null;
     canceled?: boolean;
+    draft?: FlowDraft | null;
   },
 ): ConversationMessageDoc {
   return {
@@ -187,6 +191,7 @@ export function newMessage(
     thinkingSignature: extra?.thinkingSignature ?? null,
     thinkingDurationMs: extra?.thinkingDurationMs ?? null,
     canceled: extra?.canceled ?? false,
+    draft: extra?.draft ?? null,
     createdAt: new Date(),
   };
 }

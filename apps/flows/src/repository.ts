@@ -1,5 +1,11 @@
 import { ObjectId, type Collection, type Db } from 'mongodb';
-import { emptyFlowSettings, type Flow, type FlowSettings, type FlowStatus } from '@tacker/shared';
+import {
+  emptyFlowSettings,
+  normalizeFlowSettings,
+  type Flow,
+  type FlowSettings,
+  type FlowStatus,
+} from '@tacker/shared';
 
 export interface FlowDoc {
   _id: ObjectId;
@@ -72,7 +78,7 @@ export function toFlowDto(doc: FlowDoc): Flow {
     ownerId: doc.ownerId,
     title: doc.title,
     status: doc.status,
-    settings: doc.settings,
+    settings: normalizeFlowSettings(doc.settings),
     instructions: doc.instructions ?? '',
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),

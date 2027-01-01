@@ -7,6 +7,7 @@ import {
   ConversationListItem,
 } from '../domain/agent.js';
 import { Flow } from '../domain/flow.js';
+import { FlowDraft } from '../domain/flow-data.js';
 
 export const AgentCatalogItem = z.object({
   kind: AgentKind,
@@ -72,6 +73,7 @@ export const AgentChatBody = z.object({
   conversationId: z.string().min(1).optional(),
   model: z.string().min(1).optional(),
   requestId: z.string().uuid().optional(),
+  draft: FlowDraft.optional(),
 });
 export type AgentChatBody = z.infer<typeof AgentChatBody>;
 
@@ -90,6 +92,38 @@ export const AgentChatResponse = z.object({
   flow: Flow,
 });
 export type AgentChatResponse = z.infer<typeof AgentChatResponse>;
+
+export const AgentChatStreamStatus = z.enum(['thinking', 'working', 'replying']);
+export type AgentChatStreamStatus = z.infer<typeof AgentChatStreamStatus>;
+
+export const AgentChatStreamEvent = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('status'),
+    status: AgentChatStreamStatus,
+    label: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal('thinking'),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal('text'),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal('done'),
+    conversation: Conversation,
+    flow: Flow,
+  }),
+  z.object({
+    type: z.literal('error'),
+    error: z.object({
+      code: z.string(),
+      message: z.string(),
+    }),
+  }),
+]);
+export type AgentChatStreamEvent = z.infer<typeof AgentChatStreamEvent>;
 
 export const AgentTranscribeMimeType = z.enum([
   'audio/wav',

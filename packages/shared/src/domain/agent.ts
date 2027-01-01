@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FlowDraft } from './flow-data.js';
 import { ConnectionStatus } from './source.js';
 
 /** Внешний AI-провайдер, которого пользователь подключает своим токеном. */
@@ -30,6 +31,7 @@ export const ConversationMessage = z.object({
   thinking: z.string().nullable(),
   thinkingDurationMs: z.number().int().nonnegative().nullable(),
   canceled: z.boolean().optional(),
+  draft: FlowDraft.nullable().optional(),
   createdAt: z.iso.datetime(),
 });
 export type ConversationMessage = z.infer<typeof ConversationMessage>;

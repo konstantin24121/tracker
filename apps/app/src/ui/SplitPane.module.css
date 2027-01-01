@@ -72,6 +72,18 @@
   flex: var(--flex-1);
 }
 
+.split .start {
+  min-width: var(--space-0);
+}
+
+.endClosed .start {
+  min-width: var(--space-0);
+}
+
+.endHidden {
+  display: none;
+}
+
 .overlay {
   position: relative;
 }

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ProviderError, throwIfAborted } from './errors.js';
 import { joinUrl, providerFetch, readJson } from './http.js';
-import type { ChatCompletion, ChatTurn } from './types.js';
+import { appendStreamText, readSseStream } from './sse.js';
+import type { ChatCompletion, ChatStreamHandlers, ChatTurn } from './types.js';
 import { readProviderUsage } from './usage.js';
 
 const ChatResponse = z.object({
@@ -124,9 +125,11 @@ export async function chatOpenAi(input: {
   system: string;
   messages: ChatTurn[];
   signal?: AbortSignal;
+  stream?: ChatStreamHandlers;
 }): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
   const started = Date.now();
   throwIfAborted(input.signal);
+  const streaming = Boolean(input.stream);
   const response = await providerFetch(joinUrl(input.baseUrl, '/chat/completions'), {
     method: 'POST',
     headers: headers(input.apiToken),
@@ -134,6 +137,7 @@ export async function chatOpenAi(input: {
     signal: input.signal,
     body: JSON.stringify({
       model: input.model,
+      stream: streaming,
       messages: [
         { role: 'system', content: input.system },
         ...input.messages.map((message) => ({
@@ -147,7 +151,16 @@ export async function chatOpenAi(input: {
     throw new ProviderError(response.status, 'OpenAI отклонил API-токен');
   }
   if (!response.ok) {
+    if (
+      streaming &&
+      (response.status === 400 || response.status === 404 || response.status === 422)
+    ) {
+      return chatOpenAi({ ...input, stream: undefined });
+    }
     throw new ProviderError(response.status, 'OpenAI не смог ответить');
+  }
+  if (streaming && (response.headers.get('content-type') ?? '').includes('text/event-stream')) {
+    return readOpenAiStream(response, input, started);
   }
   const payload = await readJson(response);
   const parsed = ChatResponse.safeParse(payload);
@@ -162,6 +175,61 @@ export async function chatOpenAi(input: {
     thinkingDurationMs: Date.now() - started,
     usage: readProviderUsage(response.headers, payload),
   };
+}
+
+async function readOpenAiStream(
+  response: Response,
+  input: { signal?: AbortSignal; stream?: ChatStreamHandlers },
+  started: number,
+): Promise<Omit<ChatCompletion, 'cursorAgentId'>> {
+  let thinking = '';
+  let text = '';
+  let usagePayload: unknown = null;
+  input.stream?.onStatus?.('thinking');
+  await readSseStream(
+    response,
+    (event) => {
+      if (event.data === '[DONE]') return;
+      const payload = parseJson(event.data);
+      if (!payload || typeof payload !== 'object') return;
+      usagePayload = payload;
+      const choice = (payload as { choices?: Array<{ delta?: Record<string, unknown> }> })
+        .choices?.[0];
+      const delta = choice?.delta;
+      if (!delta) return;
+      const reasoning =
+        (typeof delta.reasoning === 'string' && delta.reasoning) ||
+        (typeof delta.reasoning_content === 'string' && delta.reasoning_content) ||
+        '';
+      if (reasoning) {
+        thinking = appendStreamText(thinking, reasoning);
+        input.stream?.onThinking?.(thinking);
+      }
+      if (typeof delta.content === 'string' && delta.content) {
+        text = appendStreamText(text, delta.content);
+        input.stream?.onStatus?.('replying');
+        input.stream?.onText?.(text);
+      }
+    },
+    input.signal,
+  );
+  const trimmed = text.trim();
+  if (!trimmed) throw new ProviderError(502, 'OpenAI вернул пустой ответ');
+  return {
+    text: trimmed,
+    thinking: thinking.trim() || null,
+    thinkingSignature: null,
+    thinkingDurationMs: Date.now() - started,
+    usage: readProviderUsage(response.headers, usagePayload),
+  };
+}
+
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
 }
 
 const TRANSCRIBE_PROMPT =

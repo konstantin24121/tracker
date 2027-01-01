@@ -34,7 +34,9 @@
 .chatHead {
   display: flex;
   align-items: center;
+  flex: var(--flex-none);
   height: var(--size-header);
+  min-height: var(--size-header);
   padding: var(--space-0) var(--space-4);
   border-bottom: var(--size-border) solid var(--color-border);
   background: var(--color-bg);
@@ -108,6 +110,7 @@
   display: flex;
   flex-direction: column;
   flex: var(--flex-1);
+  min-width: var(--space-0);
   min-height: var(--space-0);
   padding: var(--space-9) var(--space-7);
   overflow: auto;

@@ -28,6 +28,7 @@ export function SplitPane({
   handleLabel,
   compact = 'stack',
   overlayOpen = true,
+  endOpen = true,
   onEndSizeChange,
   onStackedChange,
 }: {
@@ -38,8 +39,9 @@ export function SplitPane({
   defaultEndToken: string;
   storageKey?: string;
   handleLabel: string;
-  compact?: 'stack' | 'overlay';
+  compact?: 'stack' | 'overlay' | 'split';
   overlayOpen?: boolean;
+  endOpen?: boolean;
   onEndSizeChange?: (size: number) => void;
   onStackedChange?: (stacked: boolean) => void;
 }) {
@@ -54,10 +56,14 @@ export function SplitPane({
   const drag = useRef<{ startX: number; startSize: number } | null>(null);
 
   const limits = () => {
-    const startMin = readTokenPx(startMinToken);
     const endMin = readTokenPx(endMinToken);
     const handle = readTokenPx('--size-split-handle');
     const width = rootRef.current?.getBoundingClientRect().width ?? 0;
+    const preferredStartMin = readTokenPx(startMinToken);
+    const startMin =
+      compact === 'split' && width > 0 && width < preferredStartMin + endMin + handle
+        ? 0
+        : preferredStartMin;
     return { startMin, endMin, handle, width };
   };
 
@@ -75,7 +81,7 @@ export function SplitPane({
     if (!node) return;
     const sync = () => {
       const { startMin, endMin, handle, width } = limits();
-      const nextStacked = width > 0 && width < startMin + endMin + handle;
+      const nextStacked = compact !== 'split' && width > 0 && width < startMin + endMin + handle;
       setStacked(nextStacked);
       onStackedChange?.(nextStacked);
       setEndSize((current) => {
@@ -87,7 +93,15 @@ export function SplitPane({
     const observer = new ResizeObserver(sync);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [defaultEndToken, endMinToken, onEndSizeChange, onStackedChange, startMinToken, storageKey]);
+  }, [
+    compact,
+    defaultEndToken,
+    endMinToken,
+    onEndSizeChange,
+    onStackedChange,
+    startMinToken,
+    storageKey,
+  ]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -127,6 +141,7 @@ export function SplitPane({
   }, [endSize, onEndSizeChange, storageKey]);
 
   const overlay = stacked && compact === 'overlay';
+  const showHandle = endOpen && !stacked;
 
   return (
     <div
@@ -134,8 +149,10 @@ export function SplitPane({
       className={cx(
         styles.pane,
         stacked && compact === 'stack' && styles.stacked,
+        compact === 'split' && styles.split,
         overlay && styles.overlay,
         overlay && overlayOpen && styles.overlayOpen,
+        !endOpen && styles.endClosed,
         dragging && styles.dragging,
       )}
       style={
@@ -147,7 +164,7 @@ export function SplitPane({
       }
     >
       <div className={styles.start}>{start}</div>
-      {stacked ? null : (
+      {showHandle ? (
         <div
           className={styles.handle}
           role="separator"
@@ -161,8 +178,8 @@ export function SplitPane({
           onPointerCancel={onPointerUp}
           onKeyDown={onKeyDown}
         />
-      )}
-      <div className={styles.end}>{end}</div>
+      ) : null}
+      <div className={cx(styles.end, !endOpen && styles.endHidden)}>{end}</div>
     </div>
   );
 }

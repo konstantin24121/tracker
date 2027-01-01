@@ -9,11 +9,13 @@ import styles from './TopBar.module.css';
 export function TopBar({
   title,
   leading,
+  center,
   actions,
   endInset,
 }: {
   title: ReactNode;
   leading?: ReactNode;
+  center?: ReactNode;
   actions?: ReactNode;
   endInset?: number;
 }) {
@@ -79,6 +81,7 @@ export function TopBar({
             <div className={styles.title}>{title}</div>
           )}
         </div>
+        {center ? <div className={styles.center}>{center}</div> : null}
         {actions ? <div className={styles.actions}>{actions}</div> : null}
       </div>
     </header>

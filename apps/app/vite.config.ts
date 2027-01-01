@@ -11,7 +11,7 @@ export default defineConfig({
     port: 5280,
     strictPort: true,
     proxy: {
-      '/api': { target: 'http://127.0.0.1:4000', xfwd: true },
+      '/api': { target: 'http://127.0.0.1:4000', xfwd: true, timeout: 0, proxyTimeout: 0 },
     },
   },
 });

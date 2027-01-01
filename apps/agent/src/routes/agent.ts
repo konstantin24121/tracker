@@ -8,7 +8,12 @@ import {
   ConnectAgentTokenBody,
   CreateConversationBody,
   type AgentCatalogItem,
+  type AgentChatStreamEvent,
   type AgentsCatalogResponse,
+  applyFlowDraft,
+  isFlowDraftDirty,
+  isFlowDraftEmpty,
+  type FlowDraft,
 } from '@tacker/shared';
 import { readInternalIdentity, sendError } from '@tacker/service-kit';
 import type { AgentConfig } from '../config.js';
@@ -25,10 +30,19 @@ import {
   type ConversationsRepository,
 } from '../conversations/repository.js';
 import { AgentDefaultBaseUrl, AgentKinds } from '../defaults.js';
-import { readOwnedFlow, updateOwnedFlow } from '../flows.js';
-import { splitFlowInstructions } from '../instructions.js';
+import { readOwnedFlow } from '../flows.js';
+import {
+  fallbackFlowInstructions,
+  splitFlowAgentReply,
+  visibleFlowAgentReply,
+} from '../instructions.js';
 import { beginChatRequest, cancelChatRequest, endChatRequest } from '../chat-abort.js';
-import { completeChat, defaultModel, listAgentModels, verifyAgentToken } from '../providers/chat.js';
+import {
+  completeChat,
+  defaultModel,
+  listAgentModels,
+  verifyAgentToken,
+} from '../providers/chat.js';
 import {
   abortError,
   ChatAbortedError,
@@ -165,7 +179,8 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       request.log.error({ err: error, kind: owned.kind }, 'Не удалось получить список моделей');
       const fallback = owned.model ?? defaultModel(owned.kind, config);
       if (fallback) return { items: [{ id: fallback, label: fallback }] };
-      const message = error instanceof ProviderError ? error.message : 'Провайдер временно недоступен';
+      const message =
+        error instanceof ProviderError ? error.message : 'Провайдер временно недоступен';
       return sendError(reply, 502, 'PROVIDER_ERROR', message);
     }
   });
@@ -251,6 +266,7 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       return sendError(reply, 502, 'UPSTREAM_UNAVAILABLE', 'Сервис Flow временно недоступен');
     }
     if (!flow) return sendError(reply, 404, 'NOT_FOUND', 'Flow не найден');
+    const workingFlow = applyFlowDraft(flow, body.draft);
 
     const owned = body.connectionId
       ? await connections.findOwned(body.connectionId, identity.userId)
@@ -316,6 +332,8 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     };
     reply.raw.on('close', onClose);
     const cancelledBeforeStart = beginChatRequest(body.requestId, abort);
+    const stream = wantsChatStream(request);
+    if (stream) beginChatStream(reply);
 
     const userMessage = newMessage('user', body.content);
     const history = [
@@ -332,38 +350,104 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       if (cancelledBeforeStart || abort.signal.aborted) {
         throw abortError(cursorAgentId);
       }
-      const result = await completeChat({
+      const emitVisible = (text: string) => {
+        if (stream) writeChatStream(reply, { type: 'text', text: visibleFlowAgentReply(text) });
+      };
+      let result = await completeChat({
         config,
         connection: owned,
         apiToken: stored.apiToken,
-        flow,
+        flow: workingFlow,
         history,
         latestUserMessage: body.content,
         cursorAgentId,
         model,
         signal: abort.signal,
+        stream: stream
+          ? {
+              onStatus: (status, label) =>
+                writeChatStream(reply, { type: 'status', status, label }),
+              onThinking: (text) => writeChatStream(reply, { type: 'thinking', text }),
+              onText: emitVisible,
+            }
+          : undefined,
       });
       if (abort.signal.aborted) {
         throw abortError(owned.kind === 'cursor' ? result.cursorAgentId : undefined);
       }
-      const parsed = splitFlowInstructions(result.text);
-      let nextFlow = flow;
-      if (parsed.instructions) {
-        try {
-          nextFlow = await updateOwnedFlow(config.FLOWS_URL, body.flowId, identity, {
-            instructions: parsed.instructions,
-          });
-        } catch (error) {
-          request.log.error(
-            { err: error, flowId: body.flowId },
-            'Не удалось сохранить инструкции Flow',
-          );
+      let parsed = splitFlowAgentReply(result.text);
+      if (
+        owned.kind === 'cursor' &&
+        !parsed.data &&
+        !parsed.instructions &&
+        cursorReplyNeedsDraftRetry(parsed.reply)
+      ) {
+        request.log.warn(
+          { flowId: body.flowId },
+          'Cursor изменил Flow без черновика, повтор с просьбой прислать fences',
+        );
+        if (stream) {
+          writeChatStream(reply, { type: 'status', status: 'working', label: 'draft' });
+          writeChatStream(reply, { type: 'text', text: '' });
         }
+        const retry = await completeChat({
+          config,
+          connection: owned,
+          apiToken: stored.apiToken,
+          flow: workingFlow,
+          history,
+          latestUserMessage:
+            'The previous reply changed the Flow but omitted the required hidden fences. Send the visible answer again and include the full ```flow-data and ```flow-instructions fences for the current decision.',
+          cursorAgentId: result.cursorAgentId,
+          model,
+          signal: abort.signal,
+          stream: stream
+            ? {
+                onStatus: (status, label) =>
+                  writeChatStream(reply, { type: 'status', status, label }),
+                onThinking: (text) => writeChatStream(reply, { type: 'thinking', text }),
+                onText: emitVisible,
+              }
+            : undefined,
+        });
+        if (abort.signal.aborted) {
+          throw abortError(retry.cursorAgentId);
+        }
+        const retryParsed = splitFlowAgentReply(retry.text);
+        if (retryParsed.data || retryParsed.instructions) {
+          result = {
+            ...retry,
+            thinkingDurationMs: (result.thinkingDurationMs ?? 0) + (retry.thinkingDurationMs ?? 0),
+          };
+          parsed = retryParsed;
+        }
+      }
+      const instructions =
+        parsed.instructions ??
+        (parsed.data?.entity && !workingFlow.instructions.trim()
+          ? fallbackFlowInstructions(workingFlow, parsed.data)
+          : null);
+      const proposed: FlowDraft | null =
+        parsed.data || instructions ? { data: parsed.data, instructions } : null;
+      const draft: FlowDraft | null =
+        proposed && isFlowDraftDirty(flow, proposed) ? proposed : null;
+      if (parsed.dataError) {
+        request.log.warn(
+          { flowId: body.flowId, dataError: parsed.dataError },
+          'Агент прислал слой данных, который не прошёл схему',
+        );
+      }
+      if (!proposed || isFlowDraftEmpty(proposed)) {
+        request.log.warn(
+          { flowId: body.flowId },
+          'Агент не предложил черновик слоя данных и инструкций Flow',
+        );
       }
       const assistantMessage = newMessage('assistant', parsed.reply, {
         thinking: result.thinking,
         thinkingSignature: result.thinkingSignature,
         thinkingDurationMs: result.thinkingDurationMs,
+        draft: draft && !isFlowDraftEmpty(draft) ? draft : null,
       });
       const updated = await conversations.appendMessages(
         conversation._id,
@@ -372,8 +456,27 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         result.usage,
         model,
       );
-      if (!updated) return sendError(reply, 500, 'INTERNAL', 'Не удалось сохранить диалог');
-      return { conversation: toConversationDto(updated), flow: nextFlow };
+      if (!updated) {
+        if (stream) {
+          writeChatStream(reply, {
+            type: 'error',
+            error: { code: 'INTERNAL', message: 'Не удалось сохранить диалог' },
+          });
+          reply.raw.end();
+          return;
+        }
+        return sendError(reply, 500, 'INTERNAL', 'Не удалось сохранить диалог');
+      }
+      if (stream) {
+        writeChatStream(reply, {
+          type: 'done',
+          conversation: toConversationDto(updated),
+          flow,
+        });
+        reply.raw.end();
+        return;
+      }
+      return { conversation: toConversationDto(updated), flow };
     } catch (error) {
       if (isAbortError(error) || abort.signal.aborted) {
         const abortedAgentId =
@@ -387,16 +490,40 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
         );
         request.log.info({ kind: owned.kind }, 'Запрос к агенту прерван');
         if (!reply.raw.writableEnded) {
+          if (stream) {
+            writeChatStream(reply, {
+              type: 'error',
+              error: { code: 'ABORTED', message: 'Запрос прерван' },
+            });
+            reply.raw.end();
+            return;
+          }
           return sendError(reply, 499, 'ABORTED', 'Запрос прерван');
         }
         return;
       }
       if (isInvalidCredentials(error)) {
         await connections.markInvalid(owned._id);
+        if (stream && !reply.raw.writableEnded) {
+          writeChatStream(reply, {
+            type: 'error',
+            error: { code: 'INVALID_CREDENTIALS', message: 'Провайдер отклонил API-токен' },
+          });
+          reply.raw.end();
+          return;
+        }
         return sendError(reply, 401, 'INVALID_CREDENTIALS', 'Провайдер отклонил API-токен');
       }
       request.log.error({ err: error, kind: owned.kind }, 'Ошибка ответа агента');
       const message = error instanceof ProviderError ? error.message : 'Агент временно недоступен';
+      if (stream && !reply.raw.writableEnded) {
+        writeChatStream(reply, {
+          type: 'error',
+          error: { code: 'PROVIDER_ERROR', message },
+        });
+        reply.raw.end();
+        return;
+      }
       return sendError(reply, 502, 'PROVIDER_ERROR', message);
     } finally {
       endChatRequest(body.requestId);
@@ -446,7 +573,9 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
     const targets =
       owned.kind === 'cursor'
         ? (await connections.listByOwner(identity.userId))
-            .filter((doc) => doc.status === 'active' && (doc.kind === 'openai' || doc.kind === 'claude'))
+            .filter(
+              (doc) => doc.status === 'active' && (doc.kind === 'openai' || doc.kind === 'claude'),
+            )
             .sort((left, right) => (left.kind === 'openai' ? -1 : right.kind === 'openai' ? 1 : 0))
         : [owned];
     if (targets.length === 0) {
@@ -460,8 +589,9 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
 
     let firstError: unknown;
     for (const target of targets) {
-      const targetStored =
-        target._id.equals(owned._id) ? stored : await credentials.read(target._id);
+      const targetStored = target._id.equals(owned._id)
+        ? stored
+        : await credentials.read(target._id);
       if (!targetStored) {
         await connections.markInvalid(target._id);
         continue;
@@ -511,4 +641,28 @@ export async function agentRoutes(app: FastifyInstance, deps: AgentRoutesDeps): 
       firstError instanceof ProviderError && firstError.status < 500 ? firstError.status : 502;
     return sendError(reply, status, 'PROVIDER_ERROR', message);
   });
+}
+
+function cursorReplyNeedsDraftRetry(reply: string): boolean {
+  return /слой данных|data layer|фильтр|filter|черновик|draft|инструкц/i.test(reply);
+}
+
+function wantsChatStream(request: FastifyRequest): boolean {
+  const accept = request.headers.accept ?? '';
+  return accept.includes('text/event-stream');
+}
+
+function beginChatStream(reply: FastifyReply): void {
+  reply.hijack();
+  reply.raw.writeHead(200, {
+    'content-type': 'text/event-stream; charset=utf-8',
+    'cache-control': 'no-cache, no-transform',
+    connection: 'keep-alive',
+    'x-accel-buffering': 'no',
+  });
+}
+
+function writeChatStream(reply: FastifyReply, event: AgentChatStreamEvent): void {
+  if (reply.raw.writableEnded) return;
+  reply.raw.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
 }

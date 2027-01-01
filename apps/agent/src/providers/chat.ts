@@ -5,7 +5,7 @@ import type { AgentConnectionDoc } from '../connections/repository.js';
 import { chatClaude, listClaudeModels, verifyClaudeToken } from './claude.js';
 import { buildCursorPrompt, chatCursor, listCursorModels, verifyCursorToken } from './cursor.js';
 import { chatOpenAi, listOpenAiModels, verifyOpenAiToken } from './openai.js';
-import type { ChatCompletion, ChatTurn } from './types.js';
+import type { ChatCompletion, ChatStreamHandlers, ChatTurn } from './types.js';
 
 export async function verifyAgentToken(
   kind: AgentKind,
@@ -44,6 +44,7 @@ export async function completeChat(input: {
   model?: string | null;
   signal?: AbortSignal;
   system?: string;
+  stream?: ChatStreamHandlers;
 }): Promise<ChatCompletion> {
   const system = input.system ?? buildFlowAgentInstructions(input.flow);
   const model =
@@ -56,6 +57,7 @@ export async function completeChat(input: {
       system,
       messages: input.history,
       signal: input.signal,
+      stream: input.stream,
     });
     return { ...result, cursorAgentId: null };
   }
@@ -67,6 +69,7 @@ export async function completeChat(input: {
       system,
       messages: input.history,
       signal: input.signal,
+      stream: input.stream,
     });
     return { ...result, cursorAgentId: null };
   }
@@ -86,6 +89,7 @@ export async function completeChat(input: {
     }),
     model,
     signal: input.signal,
+    stream: input.stream,
   });
   return result;
 }

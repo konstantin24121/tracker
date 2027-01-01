@@ -531,6 +531,9 @@ export const dictionaryEn = {
   'flow.layer.instructions': 'Instructions',
   'flow.instructionsPlaceholder':
     'Describe this flow in markdown. The agent updates these instructions during the chat.',
+  'flow.draftTitle': 'Save this draft?',
+  'flow.draftSave': 'Save',
+  'flow.draftDiscard': 'Discard',
   'flow.untitledChat': 'New chat',
   'flow.closeChat': 'Close chat',
   'flow.deleteChatTitle': 'Delete this chat?',
@@ -539,7 +542,23 @@ export const dictionaryEn = {
   'flow.deleteChatConfirm': 'Delete',
   'flow.dataEmptyTitle': 'Data layer is empty',
   'flow.dataEmptyDescription':
-    'Describe the entity, filter, and binding in the chat. The agent will fill the data settings.',
+    'Describe the entity in the chat, for example tasks from Jira. The agent will declare the entity and its fields.',
+  'flow.dataSetEmptyTitle': 'No entities in this dataset',
+  'flow.dataSetEmptyDescription':
+    'The entity is declared, but the local snapshot has no matching records yet.',
+  'flow.dataSourceMissing': 'Connect Jira and sync issues to assemble this dataset.',
+  'flow.dataSnapshotEmpty':
+    'Jira is connected, but the local snapshot has no issues yet. Sync the flow.',
+  'flow.dataUnsupportedSource':
+    'This entity uses a source that the first data layer cannot assemble yet.',
+  'flow.dataInvalidFilter': 'The data filter is invalid, so the dataset cannot be assembled.',
+  'flow.dataSetFilteredEmptyDescription':
+    'The entity is declared, but no local records match the current filter.',
+  'flow.dataColumnId': 'ID',
+  'flow.dataColumnConnections': 'Records',
+  'flow.dataSetCount': '{{count}} entities',
+  'flow.dataPrevPage': 'Previous page',
+  'flow.dataNextPage': 'Next page',
   'flow.viewEmptyTitle': 'Visualization is empty',
   'flow.viewEmptyDescription':
     'Describe the view, preview, and actions in the chat. The agent will fill the visualization settings.',
@@ -567,6 +586,10 @@ export const dictionaryEn = {
   'flow.thinkingData': 'Checking the data layer…',
   'flow.thinkingView': 'Checking the visualization…',
   'flow.thinkingReply': 'Drafting a reply…',
+  'flow.working': 'Working…',
+  'flow.workingTool': 'Working: {{name}}',
+  'flow.replying': 'Writing a reply…',
+  'flow.updatingDraft': 'Updating the draft…',
   'flow.thought': 'Thought',
   'flow.thoughtFor': 'Thought for {{seconds}}s',
 

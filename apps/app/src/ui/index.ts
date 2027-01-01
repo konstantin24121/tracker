@@ -83,6 +83,7 @@ export { Composer } from './Composer';
 export { Message, MessageThread } from './Message';
 export { ChatMarkdown } from './ChatMarkdown';
 export { ChatThink } from './ChatThink';
+export { ChatDraftCard } from './ChatDraftCard';
 export { UserChip } from './UserChip';
 export { Modal } from './Modal';
 export { Drawer } from './Drawer';

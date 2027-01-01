@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AgentChatCancelResponse,
   AgentChatResponse,
+  AgentChatStreamEvent,
   AgentConnectionResponse,
   AgentModelsResponse,
   AgentsCatalogResponse,
@@ -12,11 +13,12 @@ import {
   DeleteConversationResponse,
   DisconnectAgentResponse,
   type AgentChatBody,
+  type AgentChatStreamStatus,
   type AgentKind,
   type ConnectAgentTokenBody,
   type CreateConversationBody,
 } from '@tacker/shared';
-import { ApiError, apiRequest } from '../api/client';
+import { ApiError, apiEventStream, apiRequest } from '../api/client';
 import { flowQueryKey } from '../flows/useFlows';
 
 export const agentsQueryKey = ['agents'] as const;
@@ -162,6 +164,12 @@ export function useAgentChat(flowId: string | undefined) {
   const queryClient = useQueryClient();
   const abortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef<string | null>(null);
+  const [live, setLive] = useState<{
+    thinking: string;
+    text: string;
+    status: AgentChatStreamStatus;
+    label?: string;
+  }>({ thinking: '', text: '', status: 'thinking' });
   const stopInflight = () => {
     abortRef.current?.abort();
     const requestId = requestIdRef.current;
@@ -169,18 +177,47 @@ export function useAgentChat(flowId: string | undefined) {
     cancelChatRequest(requestId);
   };
   const mutation = useMutation({
-    mutationFn: (body: AgentChatBody) => {
+    mutationFn: async (body: AgentChatBody) => {
       stopInflight();
       const controller = new AbortController();
       abortRef.current = controller;
       const requestId = body.requestId ?? crypto.randomUUID();
       requestIdRef.current = requestId;
-      return apiRequest(ApiRoutes.agent.chat, AgentChatResponse, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...body, requestId }),
-        signal: controller.signal,
-      });
+      setLive({ thinking: '', text: '', status: 'thinking' });
+      const result: { done: AgentChatResponse | null } = { done: null };
+      await apiEventStream(
+        ApiRoutes.agent.chat,
+        AgentChatStreamEvent,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...body, requestId }),
+          signal: controller.signal,
+        },
+        (event) => {
+          if (event.type === 'status') {
+            setLive((current) => ({ ...current, status: event.status, label: event.label }));
+          }
+          if (event.type === 'thinking') {
+            setLive((current) => ({ ...current, thinking: event.text, status: 'thinking' }));
+          }
+          if (event.type === 'text') {
+            setLive((current) => ({ ...current, text: event.text, status: 'replying' }));
+          }
+          if (event.type === 'done') {
+            result.done = { conversation: event.conversation, flow: event.flow };
+          }
+          if (event.type === 'error') {
+            throw new ApiError(
+              event.error.code === 'ABORTED' ? 499 : 502,
+              event.error.code,
+              event.error.message,
+            );
+          }
+        },
+      );
+      if (!result.done) throw new ApiError(502, 'PROVIDER_ERROR', 'Агент временно недоступен');
+      return result.done;
     },
     onSuccess: (data) => {
       queryClient.setQueryData(conversationQueryKey(data.conversation.id), {
@@ -195,6 +232,7 @@ export function useAgentChat(flowId: string | undefined) {
   });
   return {
     ...mutation,
+    live,
     abort: () => {
       stopInflight();
     },

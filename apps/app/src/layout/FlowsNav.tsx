@@ -73,23 +73,23 @@ export function FlowsNav() {
         const active = location.pathname === viewPath || location.pathname === editPath;
         if (editingId === flow.id) {
           return (
-            <Input
-              key={flow.id}
-              className={styles.edit}
-              size="sm"
-              value={draft}
-              autoFocus
-              aria-label={t('flow.titleLabel')}
-              onChange={(event) => setDraft(event.target.value)}
-              onBlur={saveEdit}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-                if (event.key === 'Escape') {
-                  skipSave.current = true;
-                  setEditingId(null);
-                }
-              }}
-            />
+            <div key={flow.id} className={`${styles.row} ${active ? styles.active : ''}`}>
+              <Input
+                className={styles.edit}
+                value={draft}
+                autoFocus
+                aria-label={t('flow.titleLabel')}
+                onChange={(event) => setDraft(event.target.value)}
+                onBlur={saveEdit}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur();
+                  if (event.key === 'Escape') {
+                    skipSave.current = true;
+                    setEditingId(null);
+                  }
+                }}
+              />
+            </div>
           );
         }
         return (

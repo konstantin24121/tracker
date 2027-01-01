@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { abortError, isAbortError, ProviderError, throwIfAborted } from './errors.js';
 import { joinUrl, providerFetch, readJson, sleep } from './http.js';
+import { appendStreamText, readSseStream } from './sse.js';
+import type { ChatStreamHandlers } from './types.js';
 
 const MeResponse = z.object({
   email: z.string().optional(),
@@ -56,7 +58,11 @@ async function readCursorError(response: Response): Promise<{ code?: string; mes
   return parsed.success ? (parsed.data.error ?? {}) : {};
 }
 
-function cursorFailure(status: number, fallback: string, detail: { message?: string }): ProviderError {
+function cursorFailure(
+  status: number,
+  fallback: string,
+  detail: { message?: string },
+): ProviderError {
   return new ProviderError(status, detail.message ? `${fallback}: ${detail.message}` : fallback);
 }
 
@@ -136,6 +142,145 @@ async function waitForRun(input: {
   runId: string;
   timeoutMs: number;
   signal?: AbortSignal;
+  stream?: ChatStreamHandlers;
+}): Promise<{ text: string; thinking: string | null }> {
+  if (input.stream) {
+    try {
+      return await streamCursorRun(input);
+    } catch (error) {
+      if (isAbortError(error) || input.signal?.aborted) throw error;
+    }
+  }
+  const text = await pollCursorRun(input);
+  return { text, thinking: null };
+}
+
+async function streamCursorRun(input: {
+  baseUrl: string;
+  apiToken: string;
+  agentId: string;
+  runId: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  stream?: ChatStreamHandlers;
+}): Promise<{ text: string; thinking: string | null }> {
+  throwIfAborted(input.signal, input.agentId);
+  input.stream?.onStatus?.('thinking');
+  let response = await openCursorStream(input);
+  for (let attempt = 0; response.status === 409 || response.status === 404; attempt += 1) {
+    if (attempt >= 5) break;
+    await sleep(400, input.signal);
+    response = await openCursorStream(input);
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw new ProviderError(response.status, 'Cursor отклонил API-токен');
+  }
+  if (!response.ok) {
+    throw new ProviderError(response.status, 'Cursor не отдал поток ответа');
+  }
+
+  let thinking = '';
+  let text = '';
+  let resultText = '';
+  let finished = false;
+  await readSseStream(
+    response,
+    (event) => {
+      const payload = parseJson(event.data);
+      if (event.event === 'thinking') {
+        const delta = readTextField(payload);
+        if (delta) {
+          thinking = appendStreamText(thinking, delta);
+          input.stream?.onThinking?.(thinking);
+        }
+      }
+      if (event.event === 'assistant') {
+        const delta = readTextField(payload);
+        if (delta) {
+          text = appendStreamText(text, delta);
+          input.stream?.onStatus?.('replying');
+          input.stream?.onText?.(text);
+        }
+      }
+      if (event.event === 'tool_call') {
+        const name =
+          payload &&
+          typeof payload === 'object' &&
+          typeof (payload as { name?: unknown }).name === 'string'
+            ? (payload as { name: string }).name
+            : undefined;
+        input.stream?.onStatus?.('working', name);
+      }
+      if (event.event === 'status') {
+        const status =
+          payload &&
+          typeof payload === 'object' &&
+          typeof (payload as { status?: unknown }).status === 'string'
+            ? (payload as { status: string }).status
+            : '';
+        if (status === 'RUNNING' || status === 'CREATING') input.stream?.onStatus?.('thinking');
+      }
+      if (event.event === 'result') {
+        finished = true;
+        const record =
+          payload && typeof payload === 'object'
+            ? (payload as { status?: string; text?: string })
+            : null;
+        if (record?.status && ['ERROR', 'CANCELLED', 'EXPIRED'].includes(record.status)) {
+          throw new ProviderError(502, 'Cursor не смог завершить ответ');
+        }
+        if (record?.text?.trim()) resultText = record.text.trim();
+      }
+      if (event.event === 'error') {
+        const message =
+          payload &&
+          typeof payload === 'object' &&
+          typeof (payload as { message?: unknown }).message === 'string'
+            ? (payload as { message: string }).message
+            : 'Cursor не смог завершить ответ';
+        throw new ProviderError(502, message);
+      }
+      if (event.event === 'done') finished = true;
+    },
+    input.signal,
+  );
+  const finalText = (resultText || text).trim();
+  if (!finished && !finalText) {
+    throw new ProviderError(502, 'Cursor оборвал поток ответа');
+  }
+  if (!finalText) throw new ProviderError(502, 'Cursor вернул пустой ответ');
+  if (finalText !== text) input.stream?.onText?.(finalText);
+  return { text: finalText, thinking: thinking.trim() || null };
+}
+
+async function openCursorStream(input: {
+  baseUrl: string;
+  apiToken: string;
+  agentId: string;
+  runId: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
+}): Promise<Response> {
+  return providerFetch(
+    joinUrl(input.baseUrl, `/v1/agents/${input.agentId}/runs/${input.runId}/stream`),
+    {
+      headers: {
+        ...headers(input.apiToken),
+        accept: 'text/event-stream',
+      },
+      timeoutMs: input.timeoutMs,
+      signal: input.signal,
+    },
+  );
+}
+
+async function pollCursorRun(input: {
+  baseUrl: string;
+  apiToken: string;
+  agentId: string;
+  runId: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
 }): Promise<string> {
   const deadline = Date.now() + input.timeoutMs;
   while (Date.now() < deadline) {
@@ -168,6 +313,20 @@ async function waitForRun(input: {
   throw new ProviderError(504, 'Cursor не успел ответить');
 }
 
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function readTextField(payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return '';
+  const text = (payload as { text?: unknown }).text;
+  return typeof text === 'string' ? text : '';
+}
+
 async function abortCursorRun(input: {
   baseUrl: string;
   apiToken: string;
@@ -195,6 +354,7 @@ export async function chatCursor(input: {
   busyRetries?: number;
   modelRetried?: boolean;
   signal?: AbortSignal;
+  stream?: ChatStreamHandlers;
 }): Promise<{
   text: string;
   thinking: string | null;
@@ -233,13 +393,14 @@ export async function chatCursor(input: {
         runId: parsed.data.run.id,
       });
     }
-    const text = await waitForRun({
+    const streamed = await waitForRun({
       baseUrl: input.baseUrl,
       apiToken: input.apiToken,
       agentId: parsed.data.agent.id,
       runId: parsed.data.run.id,
       timeoutMs: input.timeoutMs,
       signal: input.signal,
+      stream: input.stream,
     }).catch(async (error: unknown) => {
       if (isAbortError(error) || input.signal?.aborted) {
         await abortCursorRun({
@@ -252,8 +413,8 @@ export async function chatCursor(input: {
       throw error;
     });
     return {
-      text,
-      thinking: null,
+      text: streamed.text,
+      thinking: streamed.thinking,
       thinkingSignature: null,
       thinkingDurationMs: Date.now() - started,
       cursorAgentId: parsed.data.agent.id,
@@ -302,13 +463,14 @@ export async function chatCursor(input: {
       runId,
     });
   }
-  const text = await waitForRun({
+  const streamed = await waitForRun({
     baseUrl: input.baseUrl,
     apiToken: input.apiToken,
     agentId: input.cursorAgentId,
     runId,
     timeoutMs: input.timeoutMs,
     signal: input.signal,
+    stream: input.stream,
   }).catch(async (error: unknown) => {
     if (isAbortError(error) || input.signal?.aborted) {
       await abortCursorRun({
@@ -321,8 +483,8 @@ export async function chatCursor(input: {
     throw error;
   });
   return {
-    text,
-    thinking: null,
+    text: streamed.text,
+    thinking: streamed.thinking,
     thinkingSignature: null,
     thinkingDurationMs: Date.now() - started,
     cursorAgentId: input.cursorAgentId,
@@ -336,7 +498,15 @@ export function buildCursorPrompt(input: {
   latestUserMessage: string;
   isFollowUp: boolean;
 }): string {
-  if (input.isFollowUp) return input.latestUserMessage;
+  if (input.isFollowUp) {
+    return [
+      input.system,
+      'This is a follow-up in the same Flow chat. Use the current Flow state and rules above, including the hidden flow-data and flow-instructions fences. Ask any clarifying question in the visible reply. Do not use AskQuestion or other coding tools.',
+      `User: ${input.latestUserMessage}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }
   const history = input.history
     .map((message) => `${message.role === 'user' ? 'User' : 'Assistant'}: ${message.content}`)
     .join('\n\n');

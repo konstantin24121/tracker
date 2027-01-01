@@ -50,7 +50,7 @@ export function Message({
               label={thinkingLabel ?? ''}
               labels={thinkingLabels}
               pending={pending}
-              children={pending ? null : thinking}
+              children={thinking}
             />
           ) : null}
           {text ? role === 'assistant' ? <ChatMarkdown text={text} /> : text : children}

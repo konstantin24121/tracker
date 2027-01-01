@@ -30,7 +30,7 @@ export async function buildApp(config: GatewayConfig) {
     await app.register(proxy, {
       ...route,
       preHandler: authenticate,
-      http: { requestOptions: { timeout: 130_000 } },
+      http: { requestOptions: { timeout: route.prefix === '/api/agent' ? 0 : 130_000 } },
       replyOptions: {
         rewriteRequestHeaders: (request, headers) => upstreamHeaders(request, headers),
         onError: (reply, { error }) => {

@@ -59,6 +59,27 @@
   opacity: 1;
 }
 
-.edit {
-  width: var(--size-full);
+.row .edit {
+  flex: var(--flex-1);
+  width: auto;
+  height: var(--size-control-sm);
+  min-height: var(--size-control-sm);
+  max-height: var(--size-control-sm);
+  padding: var(--space-0) var(--space-5);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-transparent);
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  box-shadow: none;
+}
+
+.row .edit:hover,
+.row .edit:focus,
+.row .edit:focus-visible {
+  border: none;
+  background: var(--color-transparent);
+  outline: none;
+  box-shadow: none;
 }

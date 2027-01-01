@@ -17,6 +17,7 @@ import {
   Button,
   ButtonGroup,
   Card,
+  ChatDraftCard,
   ChatThink,
   Checkbox,
   Chip,
@@ -942,11 +943,15 @@ export function DevPage() {
                 <section className={styles.section}>
                   <Playground title="Message / Think / Composer">
                     <div className={styles.stackPreview}>
-                      <ChatThink
-                        label={t('flow.thinking')}
-                        labels={thinkingPhrases(t)}
+                      <ChatThink label={t('flow.thinking')} labels={thinkingPhrases(t)} pending />
+                      <Message
+                        role="assistant"
                         pending
-                      />
+                        thinking="The user wants only their open Jira tasks. I should propose a filter on assignee and status."
+                        thinkingLabel={t('flow.thinking')}
+                      >
+                        {'I am updating the data layer filter now.'}
+                      </Message>
                       <MessageThread>
                         <Message role="user">Show my open Jira tasks as a board.</Message>
                         <Message role="user" canceled canceledLabel={t('flow.canceled')}>
@@ -962,6 +967,13 @@ export function DevPage() {
                           }
                         </Message>
                       </MessageThread>
+                      <ChatDraftCard
+                        title={t('flow.draftTitle')}
+                        saveLabel={t('flow.draftSave')}
+                        discardLabel={t('flow.draftDiscard')}
+                        onSave={() => undefined}
+                        onDiscard={() => undefined}
+                      />
                       <Composer
                         placeholder={t('flow.composerPlaceholder')}
                         usage={t('flow.usageTokens', { count: 1240 })}

@@ -16,3 +16,11 @@ export interface ChatCompletion {
   cursorAgentId: string | null;
   usage: ConversationUsage | null;
 }
+
+export type ChatStreamStatus = 'thinking' | 'working' | 'replying';
+
+export interface ChatStreamHandlers {
+  onStatus?: (status: ChatStreamStatus, label?: string) => void;
+  onThinking?: (text: string) => void;
+  onText?: (text: string) => void;
+}

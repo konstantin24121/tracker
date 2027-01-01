@@ -22,9 +22,10 @@ export function ChatThink({
   children?: string | null;
 }) {
   const phrases = pending && labels && labels.length > 0 ? labels : [label];
-  const [open, setOpen] = useState(Boolean(pending));
+  const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const expandable = Boolean(children);
+  const showBody = Boolean(children) && open;
   const shown = phrases[index % phrases.length] ?? label;
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function ChatThink({
         <span>{shown}</span>
         {expandable ? <Icon name={open ? 'chevronUp' : 'chevronDown'} size="sm" /> : null}
       </button>
-      {expandable && open ? <div className={styles.body}>{children}</div> : null}
+      {showBody ? <div className={styles.body}>{children}</div> : null}
     </div>
   );
 }
